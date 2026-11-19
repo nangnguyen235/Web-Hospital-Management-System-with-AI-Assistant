@@ -159,11 +159,30 @@ export const gonHoSo = (h: LuuHoSo) => ({
 
 const trang = (page: number, pageSize: number, them?: Record<string, unknown>) => ({ params: { page, pageSize, ...them } })
 
+/** Ảnh đại diện: jpg/png/webp ≤ 2 MB (NFR-04, cloudflare-r2.md mục 2) — backend vẫn kiểm lại. */
+export const ANH_HOP_LE = ['image/jpeg', 'image/png', 'image/webp']
+export const ANH_TOI_DA = 2 * 1024 * 1024
+
+/** Trả câu báo lỗi nếu ảnh không hợp lệ, ngược lại null. */
+export function kiemTraAnh(file: File): string | null {
+  if (!ANH_HOP_LE.includes(file.type)) return 'Ảnh phải là jpg, png hoặc webp.'
+  if (file.size <= 0 || file.size > ANH_TOI_DA) return 'Ảnh tối đa 2 MB.'
+  return null
+}
+
+/** Gửi ảnh dạng multipart (trường `file`); backend lưu lên R2 và trả Presigned URL 15 phút. */
+function guiAnh(url: string, file: File) {
+  const form = new FormData()
+  form.append('file', file)
+  return api.put<string>(url, form).then((r) => r.data)
+}
+
 export const nguoiDungApi = {
   dangNhap: (tenDangNhap: string, matKhau: string) =>
     api.post<DangNhapResponse>('/api/nguoi-dung/dang-nhap', { tenDangNhap, matKhau }).then((r) => r.data),
   toi: () => api.get<ThongTinTaiKhoan>('/api/nguoi-dung/toi').then((r) => r.data),
   doiMatKhau: (matKhauCu: string, matKhauMoi: string) => api.post('/api/nguoi-dung/toi/doi-mat-khau', { matKhauCu, matKhauMoi }),
+  capNhatAnhDaiDien: (file: File) => guiAnh('/api/nguoi-dung/toi/anh-dai-dien', file),
 
   guiOtpDangKy: (email: string, soDienThoai: string) => api.post('/api/nguoi-dung/dang-ky/gui-otp', { email, soDienThoai }),
   dangKy: (body: { email: string; soDienThoai: string; hoTen: string; matKhau: string; otp: string }) =>
@@ -215,6 +234,7 @@ export const nguoiDungApi = {
   boTruongKhoa: (id: number) => api.delete<NhanVien>(`/api/nguoi-dung/admin/nhan-vien/${id}/truong-khoa`).then((r) => r.data),
   xoaNhanVien: (id: number) => api.delete(`/api/nguoi-dung/admin/nhan-vien/${id}`),
   khoiPhucNhanVien: (id: number) => api.post(`/api/nguoi-dung/admin/nhan-vien/${id}/khoi-phuc`),
+  capNhatAnhNhanVien: (id: number, file: File) => guiAnh(`/api/nguoi-dung/admin/nhan-vien/${id}/anh-dai-dien`, file),
 
   timTaiKhoan: (tuKhoa: string, page: number, pageSize: number, loai?: string) =>
     api.get<PagedResult<TaiKhoanAdmin>>('/api/nguoi-dung/admin/tai-khoan', trang(page, pageSize, { tuKhoa: tuKhoa || undefined, loai })).then((r) => r.data),

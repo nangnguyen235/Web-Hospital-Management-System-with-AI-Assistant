@@ -12,6 +12,7 @@ import PeopleAltRoundedIcon from '@mui/icons-material/PeopleAltRounded'
 import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded'
 import Box from '@mui/material/Box'
 import Drawer from '@mui/material/Drawer'
+import { alpha } from '@mui/material/styles'
 import IconButton from '@mui/material/IconButton'
 import List from '@mui/material/List'
 import ListItemButton from '@mui/material/ListItemButton'
@@ -22,10 +23,11 @@ import Typography from '@mui/material/Typography'
 import { useState, type ReactNode } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
+import ChuyenTrang from '../components/General/ChuyenTrang'
 import Logo from '../components/General/Logo'
 import { BRAND } from '../config/brand'
 import { MENU_ADMIN } from '../routes/menu'
-import { GRADIENT } from '../theme'
+import { CHUYEN_DONG, GRADIENT, KHI_HOVER, MAU } from '../theme'
 
 const RONG = 280
 const ICON: Record<string, ReactNode> = {
@@ -47,6 +49,8 @@ export default function AdminLayout() {
   const navigate = useNavigate()
   const { hoTen, dangXuat } = useAuth()
   const [moMobile, setMoMobile] = useState(false)
+  const nhomHienTai = MENU_ADMIN.find((n) => n.muc.some((m) => pathname.startsWith(m.toi)))
+  const mucHienTai = nhomHienTai?.muc.find((m) => pathname.startsWith(m.toi))
 
   const noiDungSidebar = (
     <Box sx={{ height: '100%', background: GRADIENT.sidebarAdmin, color: '#fff', overflowY: 'auto' }}>
@@ -66,10 +70,27 @@ export default function AdminLayout() {
                   navigate(m.toi)
                 }}
                 sx={{
-                  px: 4.5,
-                  py: 1.3,
+                  position: 'relative',
+                  mx: 1.5,
+                  px: 3,
+                  py: 1.2,
+                  borderRadius: 2,
+                  // Vạch chỉ mục đang chọn: co giãn theo chiều dọc
+                  '&::before': {
+                    content: '""',
+                    position: 'absolute',
+                    left: 0,
+                    top: 8,
+                    bottom: 8,
+                    width: 4,
+                    borderRadius: 2,
+                    bgcolor: MAU.xanhNhat,
+                    transform: 'scaleY(0)',
+                    transition: `transform ${CHUYEN_DONG.vua}ms ${CHUYEN_DONG.ra}`,
+                  },
                   '&.Mui-selected, &.Mui-selected:hover': { bgcolor: 'rgba(255,255,255,0.16)' },
-                  '&:hover': { bgcolor: 'rgba(255,255,255,0.08)' },
+                  '&.Mui-selected::before': { transform: 'scaleY(1)' },
+                  [KHI_HOVER]: { '&:hover': { bgcolor: 'rgba(255,255,255,0.08)', pl: 3.5 } },
                 }}
               >
                 <ListItemIcon sx={{ color: '#fff', minWidth: 42 }}>{ICON[m.toi]}</ListItemIcon>
@@ -91,10 +112,28 @@ export default function AdminLayout() {
         {noiDungSidebar}
       </Drawer>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 1.5, px: { xs: 2, md: 5 }, py: 2 }}>
-          <IconButton sx={{ display: { md: 'none' }, mr: 'auto' }} onClick={() => setMoMobile(true)} aria-label="Mở menu">
+        <Box
+          sx={{
+            position: 'sticky',
+            top: 0,
+            zIndex: 'appBar',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1.5,
+            px: { xs: 2, md: 5 },
+            py: 1.5,
+            bgcolor: alpha(MAU.nen, 0.85),
+            backdropFilter: 'blur(8px)',
+            borderBottom: '1px solid',
+            borderColor: 'divider',
+          }}
+        >
+          <IconButton sx={{ display: { md: 'none' } }} onClick={() => setMoMobile(true)} aria-label="Mở menu">
             <MenuRoundedIcon />
           </IconButton>
+          <Typography variant="body2" color="text.secondary" sx={{ mr: 'auto', display: { xs: 'none', sm: 'block' } }}>
+            {nhomHienTai ? `${nhomHienTai.nhom.charAt(0)}${nhomHienTai.nhom.slice(1).toLowerCase()} › ${mucHienTai?.nhan}` : 'Quản trị'}
+          </Typography>
           <Typography sx={{ fontWeight: 700 }}>{BRAND.tenDayDu}</Typography>
           <Typography color="text.secondary" sx={{ display: { xs: 'none', sm: 'block' } }}>
             · {hoTen}
@@ -111,8 +150,10 @@ export default function AdminLayout() {
             </IconButton>
           </Tooltip>
         </Box>
-        <Box sx={{ px: { xs: 2, md: 6 }, pb: 6 }}>
-          <Outlet />
+        <Box sx={{ px: { xs: 2, md: 6 }, pt: 3, pb: 6 }}>
+          <ChuyenTrang khoa={pathname}>
+            <Outlet />
+          </ChuyenTrang>
         </Box>
       </Box>
     </Box>

@@ -2,6 +2,11 @@
 CLAUDE.md
 .claude/
 
+# Tài liệu kiến trúc nội bộ — chỉ giữ trên máy nhóm trưởng (người dùng chốt 2026-11-17)
+docs/kien-truc-ai.md
+docs/ke-hoach-kien-truc.md
+docs/huong-dan-ai-kaggle.md
+
 # Công cụ biên dịch báo cáo (Tectonic, cache gói TeX) và PDF đầu ra
 bao-cao/.cong-cu/tectonic/
 bao-cao/.cong-cu/cache/
@@ -21,12 +26,12 @@ target/
 *.iml
 .idea/
 
-# .NET (bản cũ, tag dotnet-cuoi)
-bin/
-obj/
-*.user
-.vs/
-TestResults/
+# Mô hình AI — file lớn, lưu ở bucket R2 sao lưu (scripts/nap-mo-hinh.sh), KHÔNG đưa vào git
+mo-hinh/
+*.gguf
+ai/chatbot/dau-ra/
+ai/chatbot/du-lieu/ngoai/
+__pycache__/
 
 # Node / frontend
 node_modules/

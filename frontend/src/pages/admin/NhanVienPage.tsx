@@ -1,9 +1,15 @@
 import AddRoundedIcon from '@mui/icons-material/AddRounded'
+import Avatar from '@mui/material/Avatar'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
+import Dialog from '@mui/material/Dialog'
+import DialogActions from '@mui/material/DialogActions'
+import DialogContent from '@mui/material/DialogContent'
+import DialogTitle from '@mui/material/DialogTitle'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
+import Typography from '@mui/material/Typography'
 import { useSnackbar } from 'notistack'
 import { useEffect, useState } from 'react'
 import BangQuanLy from '../../components/General/BangQuanLy'
@@ -11,6 +17,7 @@ import ChipDaXoa from '../../components/General/ChipDaXoa'
 import { thaoTacXoa, useDanhSachPhanTrang } from '../../hooks/useDanhSachPhanTrang'
 import DialogConfirm from '../../components/General/DialogConfirm'
 import DialogForm from '../../components/General/DialogForm'
+import DoiAnhDaiDien from '../../components/General/DoiAnhDaiDien'
 import PageHeader from '../../components/General/PageHeader'
 import { layThongBaoLoi } from '../../services/api'
 import { danhMucApi, type Khoa } from '../../services/danhMuc'
@@ -38,6 +45,7 @@ export default function NhanVienPage() {
   const [form, setForm] = useState<{ nv: NhanVien | null; g: LuuNhanVien } | null>(null)
   const [daGui, setDaGui] = useState(false)
   const [xacNhan, setXacNhan] = useState<NhanVien | null>(null)
+  const [doiAnh, setDoiAnh] = useState<NhanVien | null>(null)
   const { lamMoi } = ds
 
   useEffect(() => {
@@ -108,10 +116,15 @@ export default function NhanVienPage() {
           {
             nhan: 'Họ tên',
             hien: (n) => (
-              <>
-                <b>{n.hocHam ? `${TEN_HOC_HAM[n.hocHam]} ` : ''}{n.hoTen}</b>
-                {n.laTruongKhoa && <Chip size="small" color="primary" label={n.loaiNhanVien === 'BAC_SI' ? 'Trưởng khoa' : 'ĐD trưởng'} sx={{ ml: 1 }} />}
-              </>
+              <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+                <Avatar src={n.anhDaiDienUrl ?? undefined} sx={{ width: 32, height: 32, bgcolor: 'secondary.main', fontSize: 14 }}>
+                  {n.hoTen.charAt(0)}
+                </Avatar>
+                <span>
+                  <b>{n.hocHam ? `${TEN_HOC_HAM[n.hocHam]} ` : ''}{n.hoTen}</b>
+                  {n.laTruongKhoa && <Chip size="small" color="primary" label={n.loaiNhanVien === 'BAC_SI' ? 'Trưởng khoa' : 'ĐD trưởng'} sx={{ ml: 1 }} />}
+                </span>
+              </Stack>
             ),
           },
           { nhan: 'Loại', hien: (n) => TEN_LOAI_NV[n.loaiNhanVien] },
@@ -122,6 +135,7 @@ export default function NhanVienPage() {
         ]}
         thaoTac={[
           { nhan: () => 'Sửa', onChon: moForm },
+          { nhan: () => 'Đổi ảnh', an: (n) => n.daXoa, onChon: setDoiAnh },
           {
             nhan: (n) => (n.laTruongKhoa ? 'Bỏ cờ trưởng' : n.loaiNhanVien === 'BAC_SI' ? 'Đặt làm trưởng khoa' : 'Đặt làm điều dưỡng trưởng'),
             an: (n) => n.loaiNhanVien === 'QUAN_TRI' || !n.khoaId || n.daXoa,
@@ -186,6 +200,30 @@ export default function NhanVienPage() {
           </Stack>
         )}
       </DialogForm>
+      <Dialog open={Boolean(doiAnh)} onClose={() => setDoiAnh(null)} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ fontWeight: 700 }}>Ảnh nhân viên</DialogTitle>
+        <DialogContent>
+          {doiAnh && (
+            <Stack spacing={2} sx={{ alignItems: 'center', pt: 1 }}>
+              <DoiAnhDaiDien
+                key={doiAnh.id}
+                url={doiAnh.anhDaiDienUrl}
+                chu={doiAnh.hoTen.charAt(0)}
+                kichThuoc={120}
+                onTaiLen={(file) => nguoiDungApi.capNhatAnhNhanVien(doiAnh.id, file)}
+                onDaDoi={lamMoi}
+              />
+              <Typography sx={{ fontWeight: 600 }}>{doiAnh.hoTen}</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
+                Bấm biểu tượng máy ảnh để chọn ảnh jpg, png hoặc webp (tối đa 2 MB). Ảnh bác sĩ hiện ở trang Tìm bác sĩ.
+              </Typography>
+            </Stack>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDoiAnh(null)}>Đóng</Button>
+        </DialogActions>
+      </Dialog>
       <DialogConfirm
         mo={Boolean(xacNhan)}
         tieuDe={xacNhan?.daXoa ? 'Khôi phục nhân viên' : 'Xóa nhân viên'}

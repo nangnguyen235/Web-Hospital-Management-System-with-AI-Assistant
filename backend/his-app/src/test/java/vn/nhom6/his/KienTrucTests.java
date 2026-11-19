@@ -26,7 +26,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.nhom6.his.shared.kernel.CongKhai;
 
-/** ArchUnit — 5 luật tầng và tham chiếu chéo module (modular-monolith.md mục 2.2) + luật phân quyền endpoint. */
+/**
+ * ArchUnit — 5 luật tầng và tham chiếu chéo module (modular-monolith.md mục 2.2) + luật phân quyền endpoint.
+ * Mẫu {@code vn.nhom6.his..services..} (không phải {@code *.services..}) để luật áp cả package con theo tính năng,
+ * vd {@code trolyai.chatbot.services}, {@code trolyai.chung.services} (tong-quan-du-an.md mục 7).
+ */
 class KienTrucTests {
 
     static final List<String> MODULE = List.of("nguoidung", "danhmuc", "lichkham", "hosobenhan", "vienphi", "trolyai");
@@ -48,10 +52,10 @@ class KienTrucTests {
     /** Luật 1: Domain (entity, constant) không dùng tầng khác, Spring, AWS SDK, mail. */
     @Test
     void domainKhongPhuThuocHaTang() {
-        noClasses().that().resideInAnyPackage("vn.nhom6.his.*.entity..", "vn.nhom6.his.*.constant..")
+        noClasses().that().resideInAnyPackage("vn.nhom6.his..entity..", "vn.nhom6.his..constant..")
                 .should().dependOnClassesThat().resideInAnyPackage(
-                        "vn.nhom6.his.*.services..", "vn.nhom6.his.*.repository..", "vn.nhom6.his.*.controller..",
-                        "vn.nhom6.his.*.config..", "org.springframework..", "software.amazon..", "jakarta.mail..")
+                        "vn.nhom6.his..services..", "vn.nhom6.his..repository..", "vn.nhom6.his..controller..",
+                        "vn.nhom6.his..config..", "org.springframework..", "software.amazon..", "jakarta.mail..")
                 .allowEmptyShould(true)
                 .check(lop);
     }
@@ -59,9 +63,9 @@ class KienTrucTests {
     /** Luật 2: Application (services, dto) không dùng controller, không dùng shared.infra/web (chỉ qua interface kernel). */
     @Test
     void applicationKhongDungPresentationVaHaTangChung() {
-        noClasses().that().resideInAnyPackage("vn.nhom6.his.*.services..", "vn.nhom6.his.*.dto..")
+        noClasses().that().resideInAnyPackage("vn.nhom6.his..services..", "vn.nhom6.his..dto..")
                 .should().dependOnClassesThat().resideInAnyPackage(
-                        "vn.nhom6.his.*.controller..", "vn.nhom6.his.shared.infra..", "vn.nhom6.his.shared.web..")
+                        "vn.nhom6.his..controller..", "vn.nhom6.his.shared.infra..", "vn.nhom6.his.shared.web..")
                 .check(lop);
     }
 
@@ -102,7 +106,7 @@ class KienTrucTests {
     @Test
     void controllerDungCho() {
         classes().that().areAnnotatedWith(RestController.class)
-                .should().resideInAnyPackage("vn.nhom6.his.*.controller..", "vn.nhom6.his.thongke..")
+                .should().resideInAnyPackage("vn.nhom6.his..controller..", "vn.nhom6.his.thongke..")
                 .check(lop);
     }
 

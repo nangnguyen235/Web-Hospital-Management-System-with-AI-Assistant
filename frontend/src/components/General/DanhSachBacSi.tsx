@@ -17,17 +17,28 @@ import { useEffect, useState } from 'react'
 import { layThongBaoLoi } from '../../services/api'
 import { danhMucApi, type Khoa, type PagedResult } from '../../services/danhMuc'
 import { nguoiDungApi, TEN_HOC_HAM, type BacSiCongKhai, type HocHam } from '../../services/nguoiDung'
-import { GRADIENT } from '../../theme'
+import { CHUYEN_DONG, GRADIENT, hoatCanh, KHI_HOVER } from '../../theme'
 import Loading from './Loading'
 
 const MOI_TRANG = 9
 
-/** Tìm bác sĩ theo tên, khoa, học hàm (FR-BN-07) — dùng ở trang công khai và bước 2 đặt khám. */
-export default function DanhSachBacSi({ onChon, nutChon = 'Đặt khám' }: { onChon: (b: BacSiCongKhai) => void; nutChon?: string }) {
+/**
+ * Tìm bác sĩ theo tên, khoa, học hàm (FR-BN-07) — dùng ở trang công khai và bước 2 đặt khám.
+ * {@code khoaIdBanDau}: lọc sẵn khoa (thẻ gợi ý của chatbot AI 1 dẫn tới /tim-bac-si?khoaId=…).
+ */
+export default function DanhSachBacSi({ onChon, nutChon = 'Đặt khám', khoaIdBanDau }: {
+  onChon: (b: BacSiCongKhai) => void
+  nutChon?: string
+  khoaIdBanDau?: number
+}) {
   const { enqueueSnackbar } = useSnackbar()
   const [khoa, setKhoa] = useState<Khoa[]>([])
   const [tuKhoa, setTuKhoa] = useState('')
-  const [loc, setLoc] = useState<{ tuKhoa: string; khoaId: number | ''; hocHam: HocHam | '' }>({ tuKhoa: '', khoaId: '', hocHam: '' })
+  const [loc, setLoc] = useState<{ tuKhoa: string; khoaId: number | ''; hocHam: HocHam | '' }>({
+    tuKhoa: '',
+    khoaId: khoaIdBanDau ?? '',
+    hocHam: '',
+  })
   const [trang, setTrang] = useState(1)
   const [kq, setKq] = useState<PagedResult<BacSiCongKhai> | null>(null)
 
@@ -87,9 +98,17 @@ export default function DanhSachBacSi({ onChon, nutChon = 'Đặt khám' }: { on
         <>
           {kq.items.length === 0 && <Typography sx={{ textAlign: 'center', py: 5 }}>Không tìm thấy bác sĩ phù hợp.</Typography>}
           <Grid container spacing={2.5}>
-            {kq.items.map((b) => (
-              <Grid key={b.id} size={{ xs: 12, sm: 6, md: 4 }}>
-                <Card elevation={2} sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+            {kq.items.map((b, i) => (
+              <Grid key={b.id} size={{ xs: 12, sm: 6, md: 4 }} sx={{ animation: hoatCanh('hienLen', CHUYEN_DONG.cham, Math.min(i, 8) * 50) }}>
+                <Card
+                  elevation={2}
+                  sx={{
+                    height: '100%',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    [KHI_HOVER]: { '&:hover': { transform: 'translateY(-4px)', boxShadow: 6 } },
+                  }}
+                >
                   <CardContent sx={{ flex: 1, display: 'flex', gap: 2 }}>
                     <Avatar src={b.anhDaiDienUrl ?? undefined} sx={{ width: 64, height: 64, bgcolor: 'secondary.main' }}>
                       {b.hoTen.charAt(0)}

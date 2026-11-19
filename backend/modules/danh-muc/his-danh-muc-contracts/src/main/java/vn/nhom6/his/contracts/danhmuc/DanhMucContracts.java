@@ -49,4 +49,10 @@ public interface DanhMucContracts {
 
     record ThuocInfo(int id, String tenThuoc, java.math.BigDecimal gia, String donVi, boolean daXoa) {
     }
+
+    /** Khoa chưa xóa kèm từ khóa triệu chứng, sắp theo tên — AI 1 gợi ý khoa (BR-23). */
+    java.util.List<KhoaTroLy> danhSachKhoaChoTroLy();
+
+    record KhoaTroLy(int id, String tenKhoa, String tuKhoaTrieuChung) {
+    }
 }

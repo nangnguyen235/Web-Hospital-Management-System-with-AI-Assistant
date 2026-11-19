@@ -32,6 +32,7 @@ rclone copy "$THU_MUC_SAO_LUU/$TEN" "$REMOTE/"
 
 # Giữ 7 bản mới nhất ở máy và trên R2
 ls -1t "$THU_MUC_SAO_LUU"/his-*.sql.gz | tail -n +$((GIU + 1)) | xargs -r rm -f
-rclone delete "$REMOTE/" --min-age "$((GIU + 1))d"
+# Chỉ xóa file sao lưu ở gốc bucket — KHÔNG đụng thư mục mo-hinh/ (mô hình chatbot, scripts/nap-mo-hinh.sh)
+rclone delete "$REMOTE/" --min-age "$((GIU + 1))d" --max-depth 1 --include "his-*.sql.gz"
 
 echo "[$(date '+%F %T')] Xong: $TEN"

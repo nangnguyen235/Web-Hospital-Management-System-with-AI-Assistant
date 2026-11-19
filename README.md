@@ -7,23 +7,25 @@
 
 Có thêm 2 tính năng AI: **chatbot tư vấn & đặt khám** cho bệnh nhân, **Voice-to-EMR** cho bác sĩ.
 
-Nghiệp vụ và thiết kế CSDL tham khảo [TheDuckHospital](https://github.com/MinhTuMTN/TheDuckHospital) (chỉ lấy nghiệp vụ và cấu trúc bảng, không chép mã).
+Nghiệp vụ ngoại trú được phân tích từ các hệ thống đặt khám bệnh viện hiện có; toàn bộ mã nguồn do nhóm tự viết.
 
 | Phần | Công nghệ |
 | --- | --- |
-| Backend | ASP.NET Core .NET 10, Modular Monolith + Clean Architecture (6 module × 4 tầng + Contracts), EF Core + MySQL 8, MediatR |
+| Backend | Java 21 + Spring Boot 4.1 + Spring Modulith, Maven đa module — Modular Monolith + Clean Architecture (6 module × 4 tầng + Contracts), Spring Data JPA + Flyway + MySQL 8 |
 | Frontend | React + Vite + TypeScript + MUI, triển khai trên Cloudflare Pages |
 | Hạ tầng | Docker Compose (nginx, backend, mysql) trên Amazon EC2, Cloudflare DNS/SSL/R2, GitHub Actions + GHCR |
 
 ## Cấu trúc
 
 ```text
-backend/                          Toàn bộ backend .NET: HIS.ModularMonolith.sln, global.json, Dockerfile
-  src/HIS.Api                     Host: Program.cs, xác thực JWT, xử lý lỗi tập trung, Swagger
-  src/HIS.SharedKernel*           Dùng chung: abstraction / cài đặt hạ tầng / web
-  src/Modules/<Module>/           NguoiDung, DanhMuc, LichKham, HoSoBenhAn, VienPhi, TroLyAi
-    HIS.Modules.<Module>.Domain | .Application | .Infrastructure | .Presentation | .Contracts
-  tests/                          Architecture test (NetArchTest) + unit test
+backend/                          Toàn bộ backend Java: pom.xml, mvnw, Dockerfile
+  shared/his-shared-kernel        Abstraction dùng chung (BaseEntity, lỗi nghiệp vụ, IStorageService, IEmailService)
+  shared/his-shared-infra         Cài đặt hạ tầng: Cloudflare R2, SMTP, JWT
+  shared/his-shared-web           Spring Security, xử lý lỗi tập trung (ProblemDetail)
+  modules/<module>/               nguoi-dung, danh-muc, lich-kham, ho-so-benh-an, vien-phi, tro-ly-ai
+    his-<module>-contracts        Interface hỏi/lệnh + sự kiện cho module khác
+    his-<module>                  entity · services · repository · controller + Flyway của module
+  his-app/                        Ứng dụng Spring Boot, ModularityTests (Spring Modulith), KienTrucTests (ArchUnit)
 frontend/                         Giao diện web TheHos
 nginx/  compose.yaml  scripts/  docs/  .github/workflows/
 ```
@@ -31,10 +33,10 @@ nginx/  compose.yaml  scripts/  docs/  .github/workflows/
 ## Chạy nhanh
 
 ```bash
-cp .env.example .env               # sửa mật khẩu, Jwt__Key, Seed__* (không commit .env)
-docker compose up -d --build       # http://localhost/health, http://localhost/swagger
+cp .env.example .env               # sửa mật khẩu, HIS_JWT_KEY, HIS_SEED_ADMIN_* (không commit .env)
+docker compose up -d --build       # http://localhost/health, http://localhost/swagger-ui.html
 cd frontend && npm ci && npm run dev   # http://localhost:5173
-cd backend && dotnet test         # gồm architecture test chặn tham chiếu chéo module
+cd backend && ./mvnw -B verify     # cần Docker (Testcontainers); gồm test kiến trúc chặn tham chiếu chéo module
 ```
 
 Đã chạy trước đó (giữ `.env` và dữ liệu cũ): `git pull` → `docker compose up -d --build` → `cd frontend && npm run dev`. Chi tiết ở Phần A2 của [docs/trien-khai.md](docs/trien-khai.md).

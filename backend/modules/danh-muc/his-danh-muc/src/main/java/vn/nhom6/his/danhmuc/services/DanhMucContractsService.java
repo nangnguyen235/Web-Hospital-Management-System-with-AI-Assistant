@@ -122,6 +122,13 @@ public class DanhMucContractsService implements DanhMucContracts {
                         d.isDaXoa())));
     }
 
+    @Override
+    public java.util.List<KhoaTroLy> danhSachKhoaChoTroLy() {
+        return khoaRepository.findByDaXoaFalseOrderByTenKhoaAsc().stream()
+                .map(k -> new KhoaTroLy(k.getId(), k.getTenKhoa(), k.getTuKhoaTrieuChung()))
+                .toList();
+    }
+
     /** Đặt lại bộ đếm khi sang ngày — xử lý lười thay job 0h của TheDuck (FR-HT-07). */
     private static void datLaiNeuSangNgay(Phong p, LocalDate homNay) {
         if (p.getNgayDemXn() == null || !p.getNgayDemXn().equals(homNay)) {

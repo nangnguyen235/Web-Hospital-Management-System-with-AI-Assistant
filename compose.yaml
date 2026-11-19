@@ -1,6 +1,7 @@
-# HIS — đúng 3 container: nginx, backend, mysql (4-docker-compose/docker-compose.md).
+# HIS — 4 container: nginx, backend, mysql + ai-model của giai đoạn AI (4-docker-compose/docker-compose.md).
 # Trên EC2: docker compose pull && docker compose up -d --remove-orphans
 # Máy dev: docker compose up -d --build (tự nạp thêm compose.override.yaml)
+# Nạp/đổi mô hình chatbot vào ai-model: bash scripts/nap-mo-hinh.sh (ai/chatbot/ — train trên Kaggle)
 name: his
 
 services:
@@ -56,6 +57,13 @@ services:
       SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
       SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
       SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
+      # AI 1 – Chatbot: ai-model lỗi/chưa nạp mô hình thì backend vẫn chạy (dự phòng Gemini hoặc câu trả lời cố định)
+      HIS_AI_MODEL_URL: ${HIS_AI_MODEL_URL:-http://ai-model:11434/v1}
+      HIS_AI_MODEL_CHAT: ${HIS_AI_MODEL_CHAT:-thehos-chatbot}
+      HIS_AI_CHATBOT_DU_PHONG_GEMINI: ${HIS_AI_CHATBOT_DU_PHONG_GEMINI:-true}
+      HIS_AI_KHOA_MAC_DINH: ${HIS_AI_KHOA_MAC_DINH:-Nội tổng quát}
+      HIS_GEMINI_API_KEY: ${HIS_GEMINI_API_KEY:-}
+      HIS_GEMINI_MODEL: ${HIS_GEMINI_MODEL:-gemini-2.5-flash}
     depends_on:
       mysql:
         condition: service_healthy
@@ -64,7 +72,7 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
-      start_period: 90s      # JVM khởi động chậm hơn .NET
+      start_period: 90s      # JVM + Flyway khởi động mất khoảng 60 s trên EC2 (2 vCPU)
     mem_limit: 1g
     restart: unless-stopped
     networks: [his-net]
@@ -95,8 +103,31 @@ services:
     restart: unless-stopped
     networks: [his-net]
 
+  # Chatbot tự fine-tune (Qwen2.5-1.5B, GGUF Q4 ~1 GB, chạy ~1,2 GB RAM) — chỉ trong mạng nội bộ, KHÔNG mở cổng ra ngoài.
+  # mem_limit: thiếu RAM thì chỉ container này bị dừng, backend vẫn chạy (docker-compose.md mục 2).
+  ai-model:
+    image: ollama/ollama:0.40.14
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      OLLAMA_NUM_PARALLEL: "1"           # EC2 t3.medium chỉ 2 vCPU: trả lời lần lượt từng câu
+      OLLAMA_MAX_LOADED_MODELS: "1"
+      OLLAMA_KEEP_ALIVE: "30m"           # giữ mô hình trong RAM 30 phút sau câu cuối, tránh nạp lại mỗi câu
+    volumes:
+      - ollama_data:/root/.ollama        # mô hình đã nạp (ollama create)
+      - ./mo-hinh:/mo-hinh:ro            # .gguf + Modelfile tải từ Kaggle/R2 (scripts/nap-mo-hinh.sh)
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    mem_limit: 2g                        # EC2 t3.medium 4 GiB — docker-compose.md mục 2
+    restart: unless-stopped
+    networks: [his-net]
+
 volumes:
   mysql_data:
+  ollama_data:
 
 networks:
   his-net:

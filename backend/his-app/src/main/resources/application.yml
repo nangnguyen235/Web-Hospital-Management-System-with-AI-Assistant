@@ -87,6 +87,23 @@ his:
     hash-secret: ${HIS_VNPAY_HASH_SECRET:}
     pay-url: ${HIS_VNPAY_PAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
     return-url: ${HIS_VNPAY_RETURN_URL:http://localhost:5173/thanh-toan/ket-qua}
+  tro-ly-ai:
+    # AI 1 – Chatbot (BR-23): mô hình tự fine-tune chạy bằng Ollama trong container ai-model (chuẩn OpenAI /v1)
+    mo-hinh-noi-bo:
+      url: ${HIS_AI_MODEL_URL:http://localhost:11434/v1}
+      ten: ${HIS_AI_MODEL_CHAT:thehos-chatbot}
+      giay-cho: 60            # 60 s nội bộ + 30 s Gemini < 100 s — Cloudflare cắt request quá 100 s (lỗi 524)
+    # Dự phòng khi ai-model lỗi — chỉ dùng khi có HIS_GEMINI_API_KEY (bí mật, chỉ ở .env)
+    gemini:
+      url: https://generativelanguage.googleapis.com/v1beta/openai
+      ten: ${HIS_GEMINI_MODEL:gemini-2.5-flash}
+      khoa: ${HIS_GEMINI_API_KEY:}
+      giay-cho: 30
+    du-phong-gemini: ${HIS_AI_CHATBOT_DU_PHONG_GEMINI:true}
+    khoa-mac-dinh: ${HIS_AI_KHOA_MAC_DINH:Nội tổng quát}
+    so-tin-nhan-ngu-canh: 6   # = SO_TIN_NGU_CANH trong ai/chatbot/chuan_bi_du_lieu.py
+    so-token-toi-da: 256      # câu trả lời mẫu ≤ 5 câu (~100–150 token); = num_predict của Modelfile
+    nhiet-do: 0.3
   seed:
     admin:
       email: ${HIS_SEED_ADMIN_EMAIL:}

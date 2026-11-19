@@ -1,7 +1,6 @@
 import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded'
 import MeetingRoomRoundedIcon from '@mui/icons-material/MeetingRoomRounded'
 import MenuRoundedIcon from '@mui/icons-material/MenuRounded'
-import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Divider from '@mui/material/Divider'
@@ -10,14 +9,18 @@ import IconButton from '@mui/material/IconButton'
 import List from '@mui/material/List'
 import ListItemButton from '@mui/material/ListItemButton'
 import ListItemText from '@mui/material/ListItemText'
+import { alpha } from '@mui/material/styles'
 import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { TEN_VAI_TRO } from '../auth/jwt'
 import { useAuth } from '../auth/useAuth'
+import ChuyenTrang from '../components/General/ChuyenTrang'
+import { AnhCuaToi } from '../components/General/DoiAnhDaiDien'
 import Logo from '../components/General/Logo'
 import { BRAND } from '../config/brand'
 import { MENU_BAC_SI, MENU_DIEU_DUONG } from '../routes/menu'
+import { CHUYEN_DONG, KHI_HOVER, MAU } from '../theme'
 
 const RONG = 280
 
@@ -49,7 +52,27 @@ export default function StaffLayout() {
               setMoMobile(false)
               navigate(m.toi)
             }}
-            sx={{ px: 4 }}
+            sx={{
+              position: 'relative',
+              mx: 1.5,
+              px: 2.5,
+              borderRadius: 2,
+              '&::before': {
+                content: '""',
+                position: 'absolute',
+                left: 0,
+                top: 8,
+                bottom: 8,
+                width: 4,
+                borderRadius: 2,
+                bgcolor: 'primary.main',
+                transform: 'scaleY(0)',
+                transition: `transform ${CHUYEN_DONG.vua}ms ${CHUYEN_DONG.ra}`,
+              },
+              '&.Mui-selected, &.Mui-selected:hover': { bgcolor: alpha(MAU.chinh, 0.08), color: 'primary.main', fontWeight: 600 },
+              '&.Mui-selected::before': { transform: 'scaleY(1)' },
+              [KHI_HOVER]: { '&:hover': { pl: 3 } },
+            }}
           >
             <ListItemText primary={m.nhan} />
           </ListItemButton>
@@ -58,7 +81,7 @@ export default function StaffLayout() {
       <Divider />
       <Box sx={{ p: 2.5 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
-          <Avatar sx={{ bgcolor: 'secondary.main' }}>{hoTen?.charAt(0) ?? '?'}</Avatar>
+          <AnhCuaToi chu={hoTen?.charAt(0) ?? '?'} kichThuoc={44} />
           <Box>
             <Typography variant="body2" color="text.secondary">
               {tenVaiTro}
@@ -91,7 +114,22 @@ export default function StaffLayout() {
         {sidebar}
       </Drawer>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: { xs: 2, md: 4 }, py: 2, bgcolor: '#fff', borderBottom: '1px solid', borderColor: 'divider' }}>
+        <Box
+          sx={{
+            position: 'sticky',
+            top: 0,
+            zIndex: 'appBar',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1.5,
+            px: { xs: 2, md: 4 },
+            py: 2,
+            bgcolor: alpha('#fff', 0.88),
+            backdropFilter: 'blur(8px)',
+            borderBottom: '1px solid',
+            borderColor: 'divider',
+          }}
+        >
           <IconButton sx={{ display: { md: 'none' } }} onClick={() => setMoMobile(true)} aria-label="Mở menu">
             <MenuRoundedIcon />
           </IconButton>
@@ -102,7 +140,9 @@ export default function StaffLayout() {
           </Typography>
         </Box>
         <Box sx={{ px: { xs: 2, md: 5 }, py: 4 }}>
-          <Outlet />
+          <ChuyenTrang khoa={pathname}>
+            <Outlet />
+          </ChuyenTrang>
         </Box>
       </Box>
     </Box>

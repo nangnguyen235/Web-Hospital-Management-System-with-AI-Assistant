@@ -12,3 +12,6 @@ services:
   mysql:
     ports:
       - "127.0.0.1:3317:3306"               # chạy backend từ IDE: jdbc:mysql://localhost:3317/his (tránh 3306/3307 hay bị chiếm)
+  ai-model:
+    ports:
+      - "127.0.0.1:11434:11434"             # backend chạy từ IDE + chấm mô hình: python ai/chatbot/danh_gia.py

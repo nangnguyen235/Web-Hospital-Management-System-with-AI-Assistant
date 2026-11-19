@@ -2,6 +2,7 @@ import Box from '@mui/material/Box'
 import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import ChatbotButton from '../components/General/ChatbotButton'
+import ChuyenTrang from '../components/General/ChuyenTrang'
 import Footer from '../components/General/Footer'
 import NavBar from '../components/General/NavBar'
 
@@ -21,7 +22,10 @@ export default function MainLayout() {
     <Box sx={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
       <NavBar />
       <Box component="main" sx={{ flex: 1 }}>
-        <Outlet />
+        {/* Khu vực /tai-khoan có chuyển cảnh riêng trong UserLayout — giữ khóa chung để sidebar không dựng lại */}
+        <ChuyenTrang khoa={pathname.startsWith('/tai-khoan') ? '/tai-khoan' : pathname}>
+          <Outlet />
+        </ChuyenTrang>
       </Box>
       <Footer />
       <ChatbotButton />

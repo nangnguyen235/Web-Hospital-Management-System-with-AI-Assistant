@@ -1,0 +1,19 @@
+# Ollama Modelfile cho chatbot TheHos (AI 1). Đặt cùng thư mục với file .gguf rồi:
+#   ollama create thehos-chatbot -f Modelfile
+# scripts/nap-mo-hinh.sh làm việc này trong container ai-model. Notebook Kaggle tự sửa dòng FROM nếu
+# phải lùi sang bản q8_0. Template ChatML ghi tường minh (không để Ollama đoán) để khớp đúng lúc train:
+#   <|im_start|>system ... <|im_end|> <|im_start|>user ... <|im_end|> <|im_start|>assistant
+FROM ./thehos-chatbot-q4_k_m.gguf
+
+TEMPLATE """{{- range .Messages }}<|im_start|>{{ .Role }}
+{{ .Content }}<|im_end|>
+{{ end }}<|im_start|>assistant
+"""
+
+PARAMETER stop "<|im_end|>"
+PARAMETER stop "<|im_start|>"
+PARAMETER temperature 0.3
+PARAMETER top_p 0.9
+PARAMETER repeat_penalty 1.1
+PARAMETER num_ctx 4096
+PARAMETER num_predict 256

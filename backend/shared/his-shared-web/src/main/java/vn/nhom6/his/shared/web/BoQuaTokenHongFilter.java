@@ -15,7 +15,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Token hết hạn/hỏng: coi như khách (bỏ header Authorization) thay vì trả 401 ngay, để endpoint công khai
- * (trang chủ, màn hình số) vẫn chạy khi token trong trình duyệt đã cũ — như bản .NET ([AllowAnonymous]).
+ * (trang chủ, màn hình số) vẫn chạy khi token trong trình duyệt đã cũ.
  * Endpoint cần đăng nhập vẫn trả 401 nhờ {@code @PreAuthorize}.
  */
 class BoQuaTokenHongFilter extends OncePerRequestFilter {

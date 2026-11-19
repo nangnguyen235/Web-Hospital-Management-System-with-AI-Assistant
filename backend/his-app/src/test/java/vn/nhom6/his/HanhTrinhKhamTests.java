@@ -2,13 +2,18 @@ package vn.nhom6.his;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.hamcrest.Matchers.startsWith;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -45,10 +50,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import vn.nhom6.his.shared.kernel.IEmailService;
+import vn.nhom6.his.shared.kernel.IStorageService;
 import vn.nhom6.his.shared.kernel.ThoiGian;
 
 /**
@@ -116,10 +123,15 @@ class HanhTrinhKhamTests {
     @MockitoBean
     IEmailService email;
 
+    /** R2 giả lập: không gọi mạng, Presigned URL có dạng https://r2.test/{key}. */
+    @MockitoBean
+    IStorageService storage;
+
     LocalDate ngay;
 
     @BeforeEach
     void datDongHo() {
+        when(storage.presignedUrl(anyString())).thenAnswer(i -> "https://r2.test/" + i.getArgument(0));
         LocalDateTime that = LocalDateTime.now(ThoiGian.MUI_GIO);
         // 06:30 sáng gần nhất ở tương lai: token JWT ký theo đồng hồ này vẫn còn hạn theo giờ thật
         ngay = that.toLocalTime().isBefore(java.time.LocalTime.of(6, 0)) ? that.toLocalDate() : that.toLocalDate().plusDays(1);
@@ -354,9 +366,21 @@ class HanhTrinhKhamTests {
                 .andExpect(jsonPath("$.daThanhToan").value(true)));
         json("POST", "/api/ho-so-benh-an/xet-nghiem/phong/" + phongXn + "/goi-tiep", dd, null).andExpect(jsonPath("$.soDangGoi").value(1));
         json("POST", "/api/ho-so-benh-an/xet-nghiem/" + xnId + "/nhan", dd, null).andExpect(jsonPath("$.trangThai").value("DANG_THUC_HIEN"));
+        // File kết quả lên R2 (FR-DD-11, NFR-04): sai định dạng bị từ chối, pdf thì lưu object key
         mvc.perform(multipart("/api/ho-so-benh-an/xet-nghiem/" + xnId + "/hoan-tat")
+                        .file(new MockMultipartFile("file", "kq.gif", "image/gif", new byte[]{1, 2, 3}))
                         .param("ketQua", "Bạch cầu 12 G/L").header("Authorization", "Bearer " + dd))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.trangThai").value("HOAN_THANH"));
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.title").value("SAI_DINH_DANG"));
+        mvc.perform(multipart("/api/ho-so-benh-an/xet-nghiem/" + xnId + "/hoan-tat")
+                        .file(new MockMultipartFile("file", "kq.pdf", "application/pdf", "%PDF-1.4 thu".getBytes(StandardCharsets.UTF_8)))
+                        .param("ketQua", "Bạch cầu 12 G/L").header("Authorization", "Bearer " + dd))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.trangThai").value("HOAN_THANH"))
+                .andExpect(jsonPath("$.coFileKetQua").value(true));
+        verify(storage).upload(any(), anyLong(), org.mockito.ArgumentMatchers.startsWith("xet-nghiem/" + xnId + "/"),
+                eq("application/pdf"));
+        lay("/api/ho-so-benh-an/xet-nghiem/" + xnId + "/ket-qua", (String) a[0]).andExpect(status().isOk())
+                .andExpect(content().string(startsWith("https://r2.test/xet-nghiem/" + xnId + "/")));
+        lay("/api/ho-so-benh-an/xet-nghiem/" + xnId + "/ket-qua", (String) b[0]).andExpect(status().isNotFound());
 
         // --- Bệnh nhân: lịch sử, bệnh án, đánh giá một lần (FR-BN-11, 14; BR-20) ---
         lay("/api/ho-so-benh-an/lich-su?hoSoId=" + a[1], (String) a[0])

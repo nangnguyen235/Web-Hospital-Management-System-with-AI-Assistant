@@ -30,7 +30,7 @@ if [ "$(cat /etc/docker/daemon.json 2>/dev/null)" != "$LOG_CONF" ]; then
 fi
 systemctl enable --now docker
 
-echo "== 2/6 Swap 2 GB (t3.small 2 GiB RAM: JVM + MySQL — docker-compose.md mục 2)"
+echo "== 2/6 Swap 2 GB (dự phòng cho t3.medium 4 GiB: JVM + MySQL + ai-model — docker-compose.md mục 2)"
 if ! swapon --show | grep -q '/swapfile'; then
   fallocate -l 2G /swapfile
   chmod 600 /swapfile
@@ -55,7 +55,8 @@ echo "== 5/6 Thư mục /opt/his, /var/backups/his và cron sao lưu 02:00"
 install -d -o "$NGUOI_DUNG" -g "$NGUOI_DUNG" /opt/his /opt/his/nginx /opt/his/nginx/conf.d /opt/his/scripts /var/backups/his
 install -d -m 700 -o "$NGUOI_DUNG" -g "$NGUOI_DUNG" /opt/his/nginx/certs
 DONG_CRON='0 2 * * * bash /opt/his/scripts/backup-mysql.sh >> /var/backups/his/backup.log 2>&1'
-( crontab -u "$NGUOI_DUNG" -l 2>/dev/null | grep -vF 'backup-mysql.sh' ; echo "$DONG_CRON" ) | crontab -u "$NGUOI_DUNG" -
+# Máy mới chưa có crontab: crontab -l và grep -v (không còn dòng nào) đều trả mã ≠ 0 → || true để pipefail không dừng script.
+{ crontab -u "$NGUOI_DUNG" -l 2>/dev/null | grep -vF 'backup-mysql.sh' || true; echo "$DONG_CRON"; } | crontab -u "$NGUOI_DUNG" -
 
 echo "== 6/6 SSH chỉ nhận khóa, không đăng nhập root"
 # sshd lấy giá trị ĐẦU TIÊN đọc được: đặt tên 00- để đứng trước 50-cloud-init.conf của Ubuntu.

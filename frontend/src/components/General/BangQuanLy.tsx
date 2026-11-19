@@ -6,6 +6,7 @@ import InputAdornment from '@mui/material/InputAdornment'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import Paper from '@mui/material/Paper'
+import Skeleton from '@mui/material/Skeleton'
 import Table from '@mui/material/Table'
 import TableBody from '@mui/material/TableBody'
 import TableCell from '@mui/material/TableCell'
@@ -16,7 +17,6 @@ import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
 import { useState, type ReactNode } from 'react'
 import type { Cot, DanhSachPhanTrang, ThaoTac } from '../../hooks/useDanhSachPhanTrang'
-import Loading from './Loading'
 
 const hienCot = (an?: 'sm' | 'md' | 'lg') => (an ? { display: { xs: 'none', [an]: 'table-cell' } } : undefined)
 
@@ -60,7 +60,13 @@ export default function BangQuanLy<T>({ ds, cot, thaoTac = [], goiYTim, boLoc, k
         {boLoc}
       </Box>
       {!duLieu ? (
-        <Loading />
+        // Khung xương giữ đúng chỗ của bảng khi đang tải (không giật bố cục)
+        <Box sx={{ px: 2.5, pb: 2.5 }} role="status" aria-label="Đang tải">
+          <Skeleton variant="rounded" height={44} sx={{ mb: 1 }} />
+          {Array.from({ length: 5 }, (_, i) => (
+            <Skeleton key={i} variant="text" height={44} sx={{ opacity: 1 - i * 0.15 }} />
+          ))}
+        </Box>
       ) : (
         <>
           <TableContainer>

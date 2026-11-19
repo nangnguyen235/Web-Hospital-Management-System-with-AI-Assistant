@@ -89,13 +89,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Copy compose.yaml và cấu hình NGINX lên /opt/his
+      - name: Copy compose.yaml, cấu hình NGINX, script nạp mô hình AI lên /opt/his
         uses: appleboy/scp-action@v1.0.0
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          source: "compose.yaml,nginx/conf.d,scripts/backup-mysql.sh"
+          source: "compose.yaml,nginx/conf.d,scripts/backup-mysql.sh,scripts/nap-mo-hinh.sh,ai/chatbot/Modelfile"
           target: /opt/his
       - name: Kéo image mới và khởi động lại
         uses: appleboy/ssh-action@v1.2.5
