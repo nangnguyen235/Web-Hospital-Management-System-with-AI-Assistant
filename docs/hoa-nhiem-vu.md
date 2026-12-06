@@ -86,3 +86,22 @@ Các trạng thái cần phân biệt:
 Phiếu khám có trạng thái riêng: `CHO_THANH_TOAN`, `HET_HAN`, `DA_XAC_NHAN`, `DA_TIEP_NHAN`, `VANG_MAT`. Không dùng trạng thái bệnh án để suy ra trạng thái phiếu hoặc giao dịch. Kiểu `SoDangGoi` chứa số đang gọi, các số vừa gọi, phòng và khoa; không chứa họ tên bệnh nhân.
 
 `ngayISO()` lấy ngày theo múi giờ máy chạy trình duyệt; hàm không ép múi giờ Việt Nam. `congNgay()` cộng ngày từ chuỗi `yyyy-MM-dd`; `hienNgay()` đổi cách hiển thị thành `dd/MM/yyyy`. Khi thử trên máy khác múi giờ, cần đối chiếu ngày lịch và dữ liệu backend.
+
+## 4. Thống kê và viện phí — task 079
+
+Hai file của task là `frontend/src/services/thongKe.ts` và `frontend/src/services/vienPhi.ts`.
+
+`thongKeApi.trangChu()` lấy số bác sĩ, khoa và lượt khám. `thongKeApi.admin(tu?, den?)` lấy tổng quan theo khoảng ngày, gồm doanh thu, lượt đặt, số bệnh nhân, số khoa, số bác sĩ và các nhóm theo khoa/ngày. `lichSuBenhNhan(benhNhanId)` phục vụ xem lịch sử từ phía quản trị.
+
+`vienPhiApi` quản lý dữ liệu thanh toán:
+
+| Hàm | Ý nghĩa |
+| --- | --- |
+| `ketQuaVnpay(queryString)` | Gửi lại nguyên query string về `/api/vien-phi/vnpay/ket-qua`; thêm dấu `?` nếu thiếu |
+| `giaoDich(id)` | Đọc trạng thái và số tiền của một giao dịch |
+| `cuaToi(page, pageSize)` | Danh sách giao dịch phân trang của tài khoản |
+| `timKiem(q)` | Tra giao dịch phía Admin theo khoảng ngày, trạng thái và loại thanh toán |
+
+`TrangThaiGiaoDich` có ba giá trị: `DANG_XU_LY`, `THANH_CONG`, `THAT_BAI`. `LoaiThanhToan` phân biệt `DAT_KHAM` và `XET_NGHIEM`. Đối tượng `GiaoDich` lưu riêng `soTien`, `phi`, `tongTien`.
+
+Giao diện nhận URL thanh toán hoặc hiển thị QR chưa chứng minh giao dịch thành công. Cần lấy kết quả backend qua service và kiểm tra đúng `giaoDichId`. Khi kiểm thử luồng trả về, giữ nguyên query string; không tự sửa các tham số của kết quả VNPAY.
