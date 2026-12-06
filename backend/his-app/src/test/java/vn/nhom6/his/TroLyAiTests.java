@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
@@ -110,7 +111,7 @@ class TroLyAiTests extends TichHopCoSo {
                 .andExpect(jsonPath("$.nguon").value("MO_HINH_NOI_BO"));
         List<List<TinNhanMoHinh>> p = cacPrompt();
         assertThat(p.getFirst().get(1).content()).contains("Các khoa (id: tên): ").contains(khoaId + ": " + khoa)
-                .contains("Hôm nay: " + LocalDate.now());
+                .contains("Hôm nay: " + LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")));
         assertThat(p.getFirst().getLast().content()).isEqualTo("Tôi bị ngứa tai kỳ lạ, SĐT [đã ẩn]");
         assertThat(p.getLast().getLast().role()).isEqualTo("tool");
         assertThat(p.getLast().getLast().content()).startsWith("Khoa gợi ý: " + khoaId + ": " + khoa);
@@ -135,7 +136,7 @@ class TroLyAiTests extends TichHopCoSo {
                  "gioiTinh":"NAM","loaiNhanVien":"BAC_SI","hocHam":"TS","khoaId":%d}""".formatted(n, n, n, khoa)), "$.id");
         postJson("/api/nguoi-dung/admin/nhan-vien/" + bacSi + "/truong-khoa", ad, null).andExpect(status().isOk());
         String bs = dangNhap("bstl" + n + "@thehos.test", "matkhau1");
-        LocalDate maiKia = LocalDate.now().plusDays(2);
+        LocalDate maiKia = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(2);
         var taoLich = postJson("/api/lich-kham/lich", bs, """
                 {"bacSiId":%d,"dichVuId":%d,"phongId":%d,"ngaySang":["%s"],"soLuotMoiKhung":2}
                 """.formatted(bacSi, dv, phong, maiKia)).andExpect(status().isOk());
