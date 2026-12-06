@@ -13,7 +13,7 @@ Nghiệp vụ ngoại trú được phân tích từ các hệ thống đặt kh
 | --- | --- |
 | Backend | Java 21 + Spring Boot 4.1 + Spring Modulith, Maven đa module — Modular Monolith kết hợp Layered Architecture (module-first: 6 module, mỗi module chia 4 tầng + Contracts), Spring Data JPA + Flyway + MySQL 8 |
 | Frontend | React + Vite + TypeScript + MUI, triển khai trên Cloudflare Pages |
-| Hạ tầng | Docker Compose (nginx, backend, mysql) trên Amazon EC2, Cloudflare DNS/SSL/R2, GitHub Actions + GHCR |
+| Hạ tầng | Docker Compose (nginx, backend, mysql, ai-model) trên Amazon EC2, Cloudflare DNS/SSL/R2, GitHub Actions + GHCR |
 
 ## Cấu trúc
 
@@ -29,6 +29,9 @@ backend/                          Toàn bộ backend Java: pom.xml, mvnw, Docker
                                   (pom gom khai phụ thuộc chung; pom từng module chỉ ghi contracts nó dùng)
   his-app/                        Ứng dụng Spring Boot, ModularityTests (Spring Modulith), KienTrucTests + SoDoModuleTests (ArchUnit, sinh sơ đồ module)
 frontend/                         Giao diện web TheHos
+ai/dich-vu/                       Dịch vụ Python cho suy luận LLM và tìm kiếm RAG
+ai/kien-thuc/                     Tài liệu sức khỏe và hệ thống dùng cho RAG
+ai/huan-luyen/                    Sinh dữ liệu, fine-tune QLoRA và đánh giá mô hình
 nginx/  compose.yaml  scripts/  docs/  .github/workflows/
 ```
 
