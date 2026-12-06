@@ -159,3 +159,20 @@ Các file nằm trong `frontend/src/components/General/`.
 `DialogHoSo.tsx` hỗ trợ thêm/sửa hồ sơ. Họ tên, ngày sinh và giới tính là ba trường được kiểm tra bắt buộc trước khi gọi `onLuu`. Danh mục dân tộc tải qua service; các trường tùy chọn được khởi tạo từ hồ sơ hiện có. Component con có `key` thay đổi theo trạng thái mở và ID để khởi tạo lại form khi mở hồ sơ khác.
 
 Điểm kiểm tra: ID đã lưu không còn tồn tại, tài khoản không có hồ sơ, storage bị chặn, API trả lỗi, đổi hồ sơ đang sửa và gửi biểu mẫu thiếu trường bắt buộc.
+
+## 8. OTP và QR thanh toán — task 085
+
+`frontend/src/components/General/DialogOtp.tsx` nhận `mo`, `email?`, `dangGui?`, `onDong`, `onXacNhan`, `onGuiLai?`. Ô nhập loại bỏ ký tự không phải số và giới hạn 6 ký tự; nút xác nhận chỉ bật khi chuỗi khớp 6 chữ số và không đang gửi.
+
+Component hiển thị thời hạn OTP 5 phút theo nội dung gói bàn giao. Chú thích mã nhắc giới hạn nhập sai 5 lần, nhưng frontend này không đếm số lần sai hay tự xác minh OTP. Việc xác minh, hết hạn và giới hạn lần thử phải được đối chiếu ở backend. Nút gửi lại chỉ xuất hiện khi có callback `onGuiLai`.
+
+`frontend/src/components/General/QrThanhToan.tsx` nhận URL và ID giao dịch, dùng `QRCodeSVG` từ **`qrcode.react`** để dựng mã. Khi dialog mở và có ID, component đọc trạng thái bằng `vienPhiApi.giaoDich()` mỗi **5 giây**.
+
+- Trạng thái ban đầu là `DANG_XU_LY`.
+- Khi backend trả trạng thái cuối, component cập nhật giao diện và gọi `onXong(thanhCong)` một lần trong vòng đời effect.
+- Cleanup xóa interval khi đóng dialog hoặc đổi ID. Cờ `xong` bỏ qua cập nhật sau kết thúc, nhưng interval vẫn có thể gửi request cho đến cleanup.
+- Lỗi đọc trạng thái hiện bị bỏ qua; không nên hiểu việc chưa có thông báo lỗi là thanh toán đã thành công.
+
+Tại mốc `main` được khảo sát, `frontend/package.json` chưa khai báo `qrcode.react`. Đây là điểm cần phối hợp khi tích hợp task 085 cùng cấu hình frontend; tài liệu này không thêm dependency hoặc sửa mã nguồn.
+
+Tình huống kiểm tra: OTP thiếu/sai định dạng, gửi lại mã, lỗi backend, giao dịch thành công/thất bại, đóng dialog khi đang đợi, đổi giao dịch và mất kết nối trong lúc theo dõi.
