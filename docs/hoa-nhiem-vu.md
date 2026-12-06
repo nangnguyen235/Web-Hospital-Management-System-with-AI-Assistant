@@ -59,3 +59,30 @@ Các nhóm quản lý có thao tác tạo, sửa, xóa và khôi phục. Trạng
 Luồng tìm lại hồ sơ dùng `timLaiHoSo()` → `guiOtpTimLai(id)` → `xacNhanTimLai(id, otp)`. Kết quả tìm chỉ trả email đã che qua `emailChe` và cờ `coEmail`; việc tìm thấy hồ sơ chưa đồng nghĩa đã liên kết được hồ sơ.
 
 Điểm kiểm tra khi tích hợp: so sánh tên trường, kiểu ID và enum với backend; kiểm tra bộ lọc rỗng, danh sách rỗng, lỗi xác thực và phản hồi phân trang. Service dùng chung `api` từ `services/api.ts`, vì vậy cấu hình kết nối và xử lý token cần được kiểm tra tại lớp dùng chung này.
+
+## 3. Dịch vụ bệnh án và lịch khám — task 076, 077
+
+`frontend/src/services/hoSoBenhAn.ts` đặt gốc API ở `/api/ho-so-benh-an`. Các hàm được nhóm theo luồng sử dụng:
+
+| Luồng | Hàm tiêu biểu | Dữ liệu liên quan |
+| --- | --- | --- |
+| Tiếp nhận tại quầy | `kiemTraPhieu`, `tiepNhan` | Mã phiếu, phòng, CCCD, kết quả tiếp nhận |
+| Khám bệnh | `benhAnCuaLich`, `nhanKham`, `ghi`, `hoanTat` | `BenhAnGon`, `BenhAn`, `GhiBenhAn` |
+| Chỉ định và kết quả xét nghiệm | `chiDinh`, `nhanXetNghiem`, `hoanTatXetNghiem` | `XetNghiem`, kết quả chữ và file |
+| Kê đơn | `keThuoc`, `xoaThuoc` | `KeThuoc`, `DonThuoc`, cảnh báo từ server |
+| Bệnh nhân xem lại | `lichSu`, `benhAnCuaToi`, `danhGia` | Lịch sử, chi tiết và điểm đánh giá |
+| Nhắc thuốc | `taoNhacThuoc`, `lanNhacDenGio`, `xacNhanLan` | Lịch nhắc, từng lần nhắc, hành động |
+
+`hoanTatXetNghiem()` dùng `FormData`, chỉ thêm `ketQua` và `file` khi có giá trị. `urlKetQua()` xin URL từ backend trước khi mở file. `traMa()` và `thanhToan()` mã hóa mã xét nghiệm bằng `encodeURIComponent` khi đưa vào đường dẫn.
+
+Các trạng thái cần phân biệt:
+
+- Bệnh án: `CHO_KHAM`, `DANG_KHAM`, `DA_KHAM`.
+- Xét nghiệm: `CHO_THUC_HIEN`, `DANG_THUC_HIEN`, `HOAN_THANH`.
+- Hành động với lần nhắc thuốc: `DA_NHAN`, `DA_UONG`, `BO_QUA`.
+
+`frontend/src/services/lichKham.ts` cung cấp tra lịch bác sĩ, tạo/sửa lịch, phân công điều dưỡng, gọi số và đặt khám. `datKham(hoSoId, khungGioIds)` gửi ID hồ sơ và danh sách ID khung giờ đến `POST /api/lich-kham/dat-kham`; kết quả có `giaoDichId`, `urlThanhToan`, `hetHan`, `soTien`, `phi` và danh sách `phieu`.
+
+Phiếu khám có trạng thái riêng: `CHO_THANH_TOAN`, `HET_HAN`, `DA_XAC_NHAN`, `DA_TIEP_NHAN`, `VANG_MAT`. Không dùng trạng thái bệnh án để suy ra trạng thái phiếu hoặc giao dịch. Kiểu `SoDangGoi` chứa số đang gọi, các số vừa gọi, phòng và khoa; không chứa họ tên bệnh nhân.
+
+`ngayISO()` lấy ngày theo múi giờ máy chạy trình duyệt; hàm không ép múi giờ Việt Nam. `congNgay()` cộng ngày từ chuỗi `yyyy-MM-dd`; `hienNgay()` đổi cách hiển thị thành `dd/MM/yyyy`. Khi thử trên máy khác múi giờ, cần đối chiếu ngày lịch và dữ liệu backend.
