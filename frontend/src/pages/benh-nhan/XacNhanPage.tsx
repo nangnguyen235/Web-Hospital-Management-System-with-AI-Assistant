@@ -14,14 +14,14 @@ import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import { useSnackbar } from 'notistack'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { layThongBaoLoi } from '../../services/api'
-import { dinhDangTien } from '../../services/danhMuc'
-import { hienNgay, lichKhamApi, TEN_BUOI } from '../../services/lichKham'
+import { lichKhamApi, TEN_BUOI } from '../../services/lichKham'
 import { GRADIENT } from '../../theme'
 import BuocDatKham from './BuocDatKham'
 import { docDon, ghiDon, PHI_DAT_KHAM, TOI_DA_KHUNG, xoaDon } from './datKham'
+import { dinhDangTien, hienNgay } from '../../utils/dinhDang'
 
 /** Bước 4 đặt khám (FR-BN-08, BR-09, BR-10): xác nhận, cảnh báo không hủy/không hoàn tiền, chuyển VNPAY. */
 export default function XacNhanPage() {
@@ -30,6 +30,18 @@ export default function XacNhanPage() {
   const [don, setDon] = useState(docDon)
   const [dongY, setDongY] = useState(false)
   const [dangGui, setDangGui] = useState(false)
+
+  // Bấm Back từ VNPAY: trình duyệt khôi phục trang từ bộ nhớ đệm (bfcache) với state cũ — giỏ đã xóa trước khi chuyển
+  // sang VNPAY nhưng bảng vẫn hiện khung cũ và nút kẹt "Đang tạo phiếu". Đọc lại giỏ từ sessionStorage cho khớp.
+  useEffect(() => {
+    const khiHien = (e: PageTransitionEvent) => {
+      if (!e.persisted) return
+      setDon(docDon())
+      setDangGui(false)
+    }
+    window.addEventListener('pageshow', khiHien)
+    return () => window.removeEventListener('pageshow', khiHien)
+  }, [])
 
   if (!don.hoSoId) return <Navigate to="/dat-kham/chon-ho-so" replace />
 
@@ -40,7 +52,7 @@ export default function XacNhanPage() {
     if (!don.hoSoId || don.chon.length === 0) return
     setDangGui(true)
     try {
-      const kq = await lichKhamApi.datKham(don.hoSoId, don.chon.map((c) => c.khungId))
+      const kq = await lichKhamApi.datKham(don.hoSoId, don.chon.map((c) => c.khungId), don.kenhDat ?? 'WEB')
       xoaDon()
       window.location.assign(kq.urlThanhToan)
     } catch (e) {

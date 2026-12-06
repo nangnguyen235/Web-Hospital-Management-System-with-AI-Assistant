@@ -15,10 +15,9 @@ import { useEffect, useState } from 'react'
 import Loading from '../../components/General/Loading'
 import PageHeader from '../../components/General/PageHeader'
 import { layThongBaoLoi } from '../../services/api'
-import { dinhDangTien } from '../../services/danhMuc'
-import { congNgay, hienNgay, ngayISO } from '../../services/lichKham'
 import { thongKeApi, type TongQuan } from '../../services/thongKe'
 import { GRADIENT } from '../../theme'
+import { dinhDangTien, ngayISO, congNgay, hienNgay } from '../../utils/dinhDang'
 
 function The({ nhan, giaTri }: { nhan: string; giaTri: string | number }) {
   return (

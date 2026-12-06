@@ -146,7 +146,8 @@ export default function TrangChuPage() {
             <Button
               size="large"
               variant="outlined"
-              onClick={() => navigate('/#gioi-thieu')}
+              startIcon={<SmartToyRoundedIcon />}
+              onClick={() => navigate('/tro-ly')}
               sx={{
                 color: '#fff',
                 borderColor: 'rgba(255,255,255,0.8)',
@@ -156,7 +157,7 @@ export default function TrangChuPage() {
                 [KHI_HOVER]: { '&:hover': { borderColor: '#fff', bgcolor: 'rgba(255,255,255,0.12)' } },
               }}
             >
-              Tìm hiểu về chúng tôi
+              Hỏi trợ lý TheHos
             </Button>
           </Stack>
           {/* Cam kết ngắn — tạo tin cậy ngay dưới nút chính */}

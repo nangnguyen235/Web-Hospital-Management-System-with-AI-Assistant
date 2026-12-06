@@ -71,9 +71,8 @@ export default function NavBar() {
         <Toolbar
           disableGutters
           sx={{
-            minHeight: { xs: 64, md: daCuon ? 72 : 96 },
+            minHeight: { xs: 64, md: 72 },
             gap: 2,
-            transition: `min-height ${CHUYEN_DONG.vua}ms ${CHUYEN_DONG.ra}`,
           }}
         >
           <Logo coChu={30} />

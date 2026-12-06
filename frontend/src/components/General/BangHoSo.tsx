@@ -5,8 +5,8 @@ import TableCell from '@mui/material/TableCell'
 import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import type { ReactNode } from 'react'
-import { hienNgay } from '../../services/lichKham'
 import { TEN_GIOI_TINH, type HoSo } from '../../services/nguoiDung'
+import { hienNgay } from '../../utils/dinhDang'
 
 /** Bảng hồ sơ gọn dùng trong chi tiết tài khoản/bệnh nhân (Admin) và tra cứu (điều dưỡng). */
 export default function BangHoSo({ hoSo, thaoTac }: { hoSo: HoSo[]; thaoTac?: (h: HoSo) => ReactNode }) {

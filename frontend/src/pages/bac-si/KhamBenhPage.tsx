@@ -22,16 +22,16 @@ import BangXetNghiem from '../../components/General/BangXetNghiem'
 import DialogConfirm from '../../components/General/DialogConfirm'
 import Loading from '../../components/General/Loading'
 import { layThongBaoLoi } from '../../services/api'
-import { danhMucApi, dinhDangTien, TEN_DON_VI, type DichVu, type Thuoc } from '../../services/danhMuc'
+import { danhMucApi, TEN_DON_VI, type DichVu, type Thuoc } from '../../services/danhMuc'
 import { hoSoBenhAnApi, TEN_TRANG_THAI_BENH_AN, type BenhAn, type KeThuoc, type LichSu } from '../../services/hoSoBenhAn'
-import { hienNgay, ngayISO } from '../../services/lichKham'
 import { TEN_GIOI_TINH, type GioiTinh } from '../../services/nguoiDung'
+import { dinhDangTien, ngayISO, hienNgay } from '../../utils/dinhDang'
 
 const THUOC_TRONG: Omit<KeThuoc, 'thuocId'> = {
   soLuong: 10, soLanMoiNgay: 2, soNgay: 5, soLuongMoiLan: 1, sang: true, trua: false, chieu: false, toi: true, huongDan: '',
 }
 
-/** Màn khám (FR-BS-04, 05, 07, 08, 09, 10; BR-16…19, BR-26 phần thuốc trùng). AI 2 Voice-to-EMR làm ở giai đoạn AI. */
+/** Màn khám (FR-BS-04, 05, 07, 08, 09, 10; BR-16…19, BR-26 phần thuốc trùng). */
 export default function KhamBenhPage() {
   const { id = '' } = useParams()
   const benhAnId = Number(id)

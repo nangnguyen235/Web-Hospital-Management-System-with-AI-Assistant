@@ -130,6 +130,3 @@ export const danhMucApi = {
   xoaThuoc: (id: number) => api.delete(`/api/danh-muc/thuoc/${id}`),
   khoiPhucThuoc: (id: number) => api.post(`/api/danh-muc/thuoc/${id}/khoi-phuc`),
 }
-
-export const dinhDangTien = (so: number | null | undefined) =>
-  so == null ? '—' : new Intl.NumberFormat('vi-VN').format(so) + ' đ'

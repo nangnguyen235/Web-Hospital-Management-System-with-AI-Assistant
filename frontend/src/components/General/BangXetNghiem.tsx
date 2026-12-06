@@ -8,8 +8,8 @@ import TableRow from '@mui/material/TableRow'
 import { useSnackbar } from 'notistack'
 import type { ReactNode } from 'react'
 import { layThongBaoLoi } from '../../services/api'
-import { dinhDangTien } from '../../services/danhMuc'
 import { hoSoBenhAnApi, TEN_TRANG_THAI_XN, type XetNghiem } from '../../services/hoSoBenhAn'
+import { dinhDangTien } from '../../utils/dinhDang'
 
 /** Mở file kết quả xét nghiệm qua Presigned URL 15 phút (NFR-04). */
 function useXemKetQua() {

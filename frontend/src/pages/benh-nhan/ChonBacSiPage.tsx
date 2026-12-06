@@ -11,7 +11,7 @@ export default function ChonBacSiPage() {
       <DanhSachBacSi
         nutChon="Chọn bác sĩ"
         onChon={(b) => {
-          ghiDon({ bacSi: b })
+          ghiDon({ bacSi: b, kenhDat: 'WEB' })
           navigate('/dat-kham/chon-ngay')
         }}
       />

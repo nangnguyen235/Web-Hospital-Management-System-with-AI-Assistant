@@ -8,17 +8,20 @@ import Grid from '@mui/material/Grid'
 import Typography from '@mui/material/Typography'
 import { useSnackbar } from 'notistack'
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import Loading from '../../components/General/Loading'
 import { layThongBaoLoi } from '../../services/api'
-import { hienNgay } from '../../services/lichKham'
 import { nguoiDungApi, TEN_GIOI_TINH, type HoSo } from '../../services/nguoiDung'
 import BuocDatKham from './BuocDatKham'
-import { docDon, ghiDon } from './datKham'
+import { docDon, ghiDon, type TiepTucDatKham } from './datKham'
+import { hienNgay } from '../../utils/dinhDang'
 
 /** Bước 1 đặt khám (FR-BN-08): chọn hồ sơ của tài khoản. */
 export default function ChonHoSoPage() {
   const navigate = useNavigate()
+  // chỉ nhảy thẳng tới bước chọn ngày khi bác sĩ vừa được chọn ở trang trước (tìm bác sĩ, chatbot);
+  // vào từ nút "Đặt khám" thì luôn cho chọn bác sĩ, không dùng lại bác sĩ của lượt cũ còn trong sessionStorage
+  const daChonBacSi = Boolean((useLocation().state as TiepTucDatKham | null)?.daChonBacSi)
   const { enqueueSnackbar } = useSnackbar()
   const [ds, setDs] = useState<HoSo[] | null>(null)
 
@@ -30,7 +33,7 @@ export default function ChonHoSoPage() {
     const cu = docDon()
     // đổi hồ sơ thì bỏ các khung đã chọn cho hồ sơ cũ
     ghiDon({ hoSoId: h.id, hoTen: h.hoTen, chon: cu.hoSoId === h.id ? cu.chon : [] })
-    navigate(cu.bacSi ? '/dat-kham/chon-ngay' : '/dat-kham/chon-bac-si')
+    navigate(daChonBacSi && cu.bacSi ? '/dat-kham/chon-ngay' : '/dat-kham/chon-bac-si')
   }
 
   return (
@@ -57,7 +60,7 @@ export default function ChonHoSoPage() {
           <Grid size={12}>
             <Box sx={{ textAlign: 'center' }}>
               {ds.length === 0 && <Typography sx={{ mb: 2 }}>Bạn chưa có hồ sơ nào.</Typography>}
-              <Button startIcon={<AddRoundedIcon />} variant="outlined" onClick={() => navigate('/tai-khoan/ho-so')}>
+              <Button startIcon={<AddRoundedIcon />} variant="outlined" onClick={() => navigate('/tai-khoan/ho-so?them=1&tu=dat-kham')}>
                 Thêm hồ sơ mới
               </Button>
             </Box>

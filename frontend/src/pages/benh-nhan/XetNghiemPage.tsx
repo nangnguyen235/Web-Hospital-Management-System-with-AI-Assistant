@@ -8,7 +8,7 @@ import { useState, type FormEvent } from 'react'
 import BangXetNghiem from '../../components/General/BangXetNghiem'
 import { layThongBaoLoi } from '../../services/api'
 import { hoSoBenhAnApi, type XetNghiem } from '../../services/hoSoBenhAn'
-import { hienNgay } from '../../services/lichKham'
+import { hienNgay } from '../../utils/dinhDang'
 
 /** FR-BN-12 (tra mã, thanh toán VNPAY phí xét nghiệm), FR-BN-13 (xem kết quả, file qua Presigned URL). */
 export default function XetNghiemPage() {

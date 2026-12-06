@@ -32,21 +32,9 @@
     </properties>
 
     <modules>
-        <module>shared/his-shared-kernel</module>
-        <module>shared/his-shared-infra</module>
-        <module>shared/his-shared-web</module>
-        <module>modules/danh-muc/his-danh-muc-contracts</module>
-        <module>modules/danh-muc/his-danh-muc</module>
-        <module>modules/nguoi-dung/his-nguoi-dung-contracts</module>
-        <module>modules/nguoi-dung/his-nguoi-dung</module>
-        <module>modules/lich-kham/his-lich-kham-contracts</module>
-        <module>modules/lich-kham/his-lich-kham</module>
-        <module>modules/ho-so-benh-an/his-ho-so-benh-an-contracts</module>
-        <module>modules/ho-so-benh-an/his-ho-so-benh-an</module>
-        <module>modules/vien-phi/his-vien-phi-contracts</module>
-        <module>modules/vien-phi/his-vien-phi</module>
-        <module>modules/tro-ly-ai/his-tro-ly-ai-contracts</module>
-        <module>modules/tro-ly-ai/his-tro-ly-ai</module>
+        <module>shared</module>
+        <module>contracts</module>
+        <module>modules</module>
         <module>his-app</module>
     </modules>
 

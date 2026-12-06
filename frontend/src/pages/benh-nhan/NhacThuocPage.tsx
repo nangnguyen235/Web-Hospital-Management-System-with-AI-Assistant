@@ -26,9 +26,9 @@ import {
   type LichSu,
   type NhacThuoc,
 } from '../../services/hoSoBenhAn'
-import { hienNgay, hienNgayGio, ngayISO } from '../../services/lichKham'
 import type { HoSo } from '../../services/nguoiDung'
 import { GRADIENT } from '../../theme'
+import { ngayISO, hienNgay, hienNgayGio } from '../../utils/dinhDang'
 
 interface FormNhac {
   benhAnId: number | ''

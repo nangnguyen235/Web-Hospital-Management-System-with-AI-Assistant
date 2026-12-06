@@ -20,8 +20,11 @@ export const MAU_TRANG_THAI_PHIEU: Record<TrangThaiPhieu, 'default' | 'warning' 
   VANG_MAT: 'error',
 }
 
-/** thuTrongTuan: 1 = Thứ 2 … 7 = Chủ nhật (ISO). */
-export const tenThu = (thu: number) => (thu === 7 ? 'Chủ nhật' : `Thứ ${thu + 1}`)
+/** `thu_trong_tuan` theo quy ước CSDL (mo-hinh-du-lieu.md): 1 = Chủ nhật, 2 = Thứ 2 … 7 = Thứ 7 (backend: getDayOfWeek() % 7 + 1). */
+export const tenThu = (thu: number) => (thu === 1 ? 'Chủ nhật' : `Thứ ${thu}`)
+
+/** Thứ tự hiển thị Thứ 2 → Chủ nhật. */
+export const CAC_THU = [2, 3, 4, 5, 6, 7, 1]
 
 /** Chỉ số + phòng + khoa, không họ tên (NFR-03). */
 export interface SoDangGoi {
@@ -167,8 +170,9 @@ export const lichKhamApi = {
   lichCuaToi: (q: KhoangNgay = {}) => api.get<Lich[]>('/api/lich-kham/lich/cua-toi', { params: q }).then((r) => r.data),
 
   // Bệnh nhân (FR-BN-08…10)
-  datKham: (hoSoId: number, khungGioIds: number[]) =>
-    api.post<KetQuaDatKham>('/api/lich-kham/dat-kham', { hoSoId, khungGioIds }).then((r) => r.data),
+  /** kenhDat CHATBOT khi bệnh nhân bấm thẻ lịch của trợ lý AI (BR-23); mặc định WEB. */
+  datKham: (hoSoId: number, khungGioIds: number[], kenhDat: 'WEB' | 'CHATBOT' = 'WEB') =>
+    api.post<KetQuaDatKham>('/api/lich-kham/dat-kham', { hoSoId, khungGioIds, kenhDat }).then((r) => r.data),
   phieuCuaHoSo: (hoSoId: number) => api.get<Phieu[]>('/api/lich-kham/phieu', { params: { hoSoId } }).then((r) => r.data),
   phieu: (id: number) => api.get<Phieu>(`/api/lich-kham/phieu/${id}`).then((r) => r.data),
   phieuCuaGiaoDich: (giaoDichId: number) =>
@@ -192,24 +196,3 @@ export const lichKhamApi = {
   lichAdmin: (q: KhoangNgay & { khoaId?: number; phongId?: number; bacSiId?: number } = {}) =>
     api.get<Lich[]>('/api/lich-kham/admin/lich', { params: q }).then((r) => r.data),
 }
-
-/** Ngày dạng yyyy-MM-dd theo giờ máy (giờ Việt Nam ở client người dùng). */
-export const ngayISO = (d: Date) => {
-  const z = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`
-}
-
-export const congNgay = (iso: string, soNgay: number) => {
-  const [y, m, d] = iso.split('-').map(Number)
-  return ngayISO(new Date(y, m - 1, d + soNgay))
-}
-
-/** yyyy-MM-dd → dd/MM/yyyy */
-export const hienNgay = (iso: string | null | undefined) => {
-  if (!iso) return '—'
-  const [y, m, d] = iso.slice(0, 10).split('-')
-  return `${d}/${m}/${y}`
-}
-
-export const hienNgayGio = (iso: string | null | undefined) =>
-  iso ? `${iso.slice(11, 16)} ${hienNgay(iso)}` : '—'

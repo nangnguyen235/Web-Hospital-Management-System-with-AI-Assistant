@@ -20,8 +20,9 @@ import Loading from '../../components/General/Loading'
 import PageHeader from '../../components/General/PageHeader'
 import { layThongBaoLoi } from '../../services/api'
 import { hoSoBenhAnApi, TEN_TRANG_THAI_BENH_AN, type BenhAnGon, type TrangThaiBenhAn } from '../../services/hoSoBenhAn'
-import { congNgay, hienNgay, lichKhamApi, ngayISO, TEN_BUOI, type Lich } from '../../services/lichKham'
+import { lichKhamApi, TEN_BUOI, type Lich } from '../../services/lichKham'
 import { TEN_GIOI_TINH, type GioiTinh } from '../../services/nguoiDung'
+import { ngayISO, congNgay, hienNgay } from '../../utils/dinhDang'
 
 /** FR-BS-02 (lịch hôm nay), FR-BS-03 (bệnh án của lịch theo trạng thái, sắp theo số), FR-BS-04 (nhận khám). */
 export default function BenhNhanPage() {

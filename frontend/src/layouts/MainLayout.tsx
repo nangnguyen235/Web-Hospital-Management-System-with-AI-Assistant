@@ -28,7 +28,7 @@ export default function MainLayout() {
         </ChuyenTrang>
       </Box>
       <Footer />
-      <ChatbotButton />
+      {pathname.replace(/\/$/, '') !== '/tro-ly' && <ChatbotButton />}
     </Box>
   )
 }

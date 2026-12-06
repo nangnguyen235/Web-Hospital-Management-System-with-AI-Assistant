@@ -5,8 +5,6 @@ import { useEffect, useState } from 'react'
 import BangQuanLy from '../../components/General/BangQuanLy'
 import { useDanhSachPhanTrang } from '../../hooks/useDanhSachPhanTrang'
 import PageHeader from '../../components/General/PageHeader'
-import { dinhDangTien } from '../../services/danhMuc'
-import { hienNgayGio } from '../../services/lichKham'
 import {
   MAU_TRANG_THAI_GD,
   TEN_LOAI_TT,
@@ -15,6 +13,7 @@ import {
   type LoaiThanhToan,
   type TrangThaiGiaoDich,
 } from '../../services/vienPhi'
+import { dinhDangTien, hienNgayGio } from '../../utils/dinhDang'
 
 /** FR-AD-09: xem giao dịch VNPAY, lọc theo khoảng ngày, trạng thái, loại. */
 export default function GiaoDichPage() {

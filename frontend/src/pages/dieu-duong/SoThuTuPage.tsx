@@ -9,30 +9,17 @@ import { useSnackbar } from 'notistack'
 import { useEffect, useState } from 'react'
 import ChonPhong from '../../components/General/ChonPhong'
 import PageHeader from '../../components/General/PageHeader'
+import { useLichHomNayCuaPhong } from '../../hooks/useLichHomNayCuaPhong'
 import { layThongBaoLoi } from '../../services/api'
-import type { Phong } from '../../services/danhMuc'
-import { lichKhamApi, TEN_BUOI, type Lich, type SoDangGoi } from '../../services/lichKham'
+import { lichKhamApi, TEN_BUOI, type SoDangGoi } from '../../services/lichKham'
 import { GRADIENT } from '../../theme'
 
 /** FR-DD-07, BR-15: "Gọi tiếp" 5 số của lịch phòng hôm nay; thông báo đến lượt gửi qua sự kiện LuotKhamDaGoi. */
 export default function SoThuTuPage() {
   const { enqueueSnackbar } = useSnackbar()
-  const [phong, setPhong] = useState<Phong | null>(null)
-  const [lich, setLich] = useState<Lich[]>([])
-  const [lichId, setLichId] = useState<number | ''>('')
+  const { phong, chonPhong, lich, lichId, setLichId } = useLichHomNayCuaPhong()
   const [so, setSo] = useState<SoDangGoi | null>(null)
   const [soLonNhat, setSoLonNhat] = useState<number | null>(null)
-
-  useEffect(() => {
-    if (!phong) return
-    lichKhamApi
-      .lichHomNayCuaPhong(phong.id)
-      .then((d) => {
-        setLich(d)
-        setLichId(d[0]?.id ?? '')
-      })
-      .catch((e) => enqueueSnackbar(layThongBaoLoi(e), { variant: 'error' }))
-  }, [phong, enqueueSnackbar])
 
   useEffect(() => {
     if (lichId === '') return
@@ -58,9 +45,7 @@ export default function SoThuTuPage() {
           <ChonPhong
             loai="PHONG_KHAM"
             onChon={(p) => {
-              setPhong(p)
-              setLich([])
-              setLichId('')
+              chonPhong(p)
               setSo(null)
             }}
           />

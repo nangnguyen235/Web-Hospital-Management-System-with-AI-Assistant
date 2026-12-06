@@ -18,8 +18,8 @@ import ChonHoSo from '../../components/General/ChonHoSo'
 import Loading from '../../components/General/Loading'
 import { layThongBaoLoi } from '../../services/api'
 import { hoSoBenhAnApi, TEN_TRANG_THAI_BENH_AN, type BenhAn, type LichSu } from '../../services/hoSoBenhAn'
-import { hienNgay } from '../../services/lichKham'
 import type { HoSo } from '../../services/nguoiDung'
+import { hienNgay } from '../../utils/dinhDang'
 
 /** FR-BN-11 (lịch sử, bệnh án), FR-BN-14 + BR-20 (đánh giá 1–5 điểm, mỗi phiếu một lần, không sửa). */
 export default function LichSuKhamPage() {

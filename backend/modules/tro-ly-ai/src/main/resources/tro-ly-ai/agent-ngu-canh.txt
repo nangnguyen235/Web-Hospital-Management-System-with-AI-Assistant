@@ -1,0 +1,2 @@
+Hôm nay: {HOM_NAY}
+Các khoa (id: tên): {DANH_SACH_KHOA}

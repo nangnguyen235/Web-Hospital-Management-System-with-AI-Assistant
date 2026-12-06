@@ -10,12 +10,13 @@ import { useState, type FormEvent } from 'react'
 import BangHoSo from '../../components/General/BangHoSo'
 import ChonPhong from '../../components/General/ChonPhong'
 import DialogHoSo from '../../components/General/DialogHoSo'
+import FormTraBenhNhan from '../../components/General/FormTraBenhNhan'
 import PageHeader from '../../components/General/PageHeader'
 import { layThongBaoLoi } from '../../services/api'
 import type { Phong } from '../../services/danhMuc'
 import { hoSoBenhAnApi, type KetQuaTiepNhan, type PhieuTiepNhan } from '../../services/hoSoBenhAn'
-import { hienNgay } from '../../services/lichKham'
 import { nguoiDungApi, type BenhNhanAdmin, type HoSo, type LuuHoSo } from '../../services/nguoiDung'
+import { hienNgay } from '../../utils/dinhDang'
 
 /**
  * FR-DD-03…06, BR-13: chọn phòng → nhập mã phiếu → (lần đầu) nhập CCCD → tiếp nhận, tạo bệnh án chờ khám.
@@ -29,8 +30,6 @@ export default function TiepNhanPage() {
   const [cccd, setCccd] = useState('')
   const [benhNhan, setBenhNhan] = useState<BenhNhanAdmin | null | undefined>(undefined)
   const [kq, setKq] = useState<KetQuaTiepNhan | null>(null)
-  const [traTen, setTraTen] = useState('')
-  const [traCccd, setTraCccd] = useState('')
   const [hoSoTra, setHoSoTra] = useState<HoSo[] | null>(null)
   const [suaHoSo, setSuaHoSo] = useState<HoSo | null>(null)
 
@@ -69,15 +68,6 @@ export default function TiepNhanPage() {
       setPhieu(null)
       setMaPhieu('')
       enqueueSnackbar('Đã tiếp nhận', { variant: 'success' })
-    } catch (err) {
-      loi(err)
-    }
-  }
-
-  const tra = async (e: FormEvent) => {
-    e.preventDefault()
-    try {
-      setHoSoTra(await nguoiDungApi.traHoSo(traTen.trim(), traCccd.trim()))
     } catch (err) {
       loi(err)
     }
@@ -143,13 +133,7 @@ export default function TiepNhanPage() {
         Tra cứu, sửa hồ sơ
       </Typography>
       <Paper elevation={2} sx={{ p: 2.5 }}>
-        <Box component="form" onSubmit={tra}>
-          <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mb: 2 }}>
-            <TextField fullWidth label="Họ tên" value={traTen} onChange={(e) => setTraTen(e.target.value)} />
-            <TextField fullWidth label="Số CCCD" value={traCccd} onChange={(e) => setTraCccd(e.target.value)} />
-            <Button type="submit" variant="outlined">Tìm</Button>
-          </Stack>
-        </Box>
+        <FormTraBenhNhan onTimThay={setHoSoTra} />
         {hoSoTra && (
           <BangHoSo
             hoSo={hoSoTra}

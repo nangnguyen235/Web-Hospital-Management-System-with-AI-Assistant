@@ -9,12 +9,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import Loading from '../../components/General/Loading'
 import { layThongBaoLoi } from '../../services/api'
-import { dinhDangTien } from '../../services/danhMuc'
-import { congNgay, hienNgay, lichKhamApi, ngayISO, TEN_BUOI, tenThu, type Khung, type Lich } from '../../services/lichKham'
+import { lichKhamApi, TEN_BUOI, tenThu, type Khung, type Lich } from '../../services/lichKham'
 import { TEN_HOC_HAM } from '../../services/nguoiDung'
 import { MAU } from '../../theme'
 import BuocDatKham from './BuocDatKham'
-import { docDon, themKhung } from './datKham'
+import { docDon, themKhung, trungGio } from './datKham'
+import { dinhDangTien, ngayISO, congNgay, hienNgay } from '../../utils/dinhDang'
 
 /** Bước 3 đặt khám (FR-BN-08, FR-HT-01): ngày có lịch trong 30 ngày tới → khung giờ còn chỗ. */
 export default function ChonNgayPage() {
@@ -28,14 +28,21 @@ export default function ChonNgayPage() {
 
   useEffect(() => {
     if (!bacSi) return
-    const homNay = ngayISO(new Date())
-    lichKhamApi
-      .lichCuaBacSi(bacSi.id, { tu: homNay, den: congNgay(homNay, 30) })
-      .then((d) => {
-        setLich(d)
-        setNgay(d[0]?.ngay ?? null)
-      })
-      .catch((e) => enqueueSnackbar(layThongBaoLoi(e), { variant: 'error' }))
+    const tai = (giuNgay: boolean) => {
+      const homNay = ngayISO(new Date())
+      lichKhamApi
+        .lichCuaBacSi(bacSi.id, { tu: homNay, den: congNgay(homNay, 30) })
+        .then((d) => {
+          setLich(d)
+          setNgay((cu) => (giuNgay && cu && d.some((l) => l.ngay === cu) ? cu : (d[0]?.ngay ?? null)))
+        })
+        .catch((e) => enqueueSnackbar(layThongBaoLoi(e), { variant: 'error' }))
+    }
+    tai(false)
+    // quay lại trang bằng nút Back (bfcache) → tải lại số chỗ thật, không hiện số cũ
+    const khiHien = (e: PageTransitionEvent) => e.persisted && tai(true)
+    window.addEventListener('pageshow', khiHien)
+    return () => window.removeEventListener('pageshow', khiHien)
   }, [bacSi, enqueueSnackbar])
 
   const cacNgay = useMemo(() => [...new Set((lich ?? []).map((l) => l.ngay))].sort(), [lich])
@@ -102,10 +109,24 @@ export default function ChonNgayPage() {
                   <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, mt: 2 }}>
                     {l.khung.map((k) => {
                       const het = k.daQua || k.conCho <= 0
+                      const gio = `${k.gioBatDau} - ${k.gioKetThuc}`
+                      const daChon = don.chon.some((c) => c.khungId === k.id)
+                      // khung của khoa khác đã chọn cùng giờ → không khám hai nơi cùng lúc (BR-09)
+                      const trung = !daChon && don.chon.some((c) => c.khoaId !== bacSi.khoaId && trungGio(c, { ngay: l.ngay, gio }))
+                      // chỗ chỉ được giữ khi bấm thanh toán; khung đang nằm trong danh sách chờ thanh toán hiện số chỗ còn lại sau khi đặt
+                      const conSauKhiDat = daChon ? Math.max(0, k.conCho - 1) : k.conCho
                       return (
-                        <Button key={k.id} variant="outlined" disabled={het} onClick={() => chonKhung(l, k)} sx={{ minWidth: 150, flexDirection: 'column' }}>
-                          <span>{k.gioBatDau} - {k.gioKetThuc}</span>
-                          <Typography variant="caption">{k.daQua ? 'Đã qua' : het ? 'Hết chỗ' : `Còn ${k.conCho} chỗ`}</Typography>
+                        <Button
+                          key={k.id}
+                          variant={daChon ? 'contained' : 'outlined'}
+                          disabled={het || trung}
+                          onClick={() => chonKhung(l, k)}
+                          sx={{ minWidth: 150, flexDirection: 'column' }}
+                        >
+                          <span>{gio}</span>
+                          <Typography variant="caption">
+                            {k.daQua ? 'Đã qua' : het ? 'Hết chỗ' : trung ? 'Trùng giờ đã chọn' : daChon ? `Đã chọn · còn ${conSauKhiDat} chỗ` : `Còn ${k.conCho} chỗ`}
+                          </Typography>
                         </Button>
                       )
                     })}

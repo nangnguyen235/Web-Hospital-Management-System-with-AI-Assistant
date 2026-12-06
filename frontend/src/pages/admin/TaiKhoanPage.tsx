@@ -16,8 +16,8 @@ import { thaoTacXoa, useDanhSachPhanTrang } from '../../hooks/useDanhSachPhanTra
 import DialogConfirm from '../../components/General/DialogConfirm'
 import PageHeader from '../../components/General/PageHeader'
 import { layThongBaoLoi } from '../../services/api'
-import { hienNgay } from '../../services/lichKham'
 import { nguoiDungApi, type HoSo, type TaiKhoanAdmin } from '../../services/nguoiDung'
+import { hienNgay } from '../../utils/dinhDang'
 
 /** FR-AD-02: lọc tài khoản bệnh nhân / nhân viên, xem chi tiết (hồ sơ), xóa/khôi phục. */
 export default function TaiKhoanPage() {

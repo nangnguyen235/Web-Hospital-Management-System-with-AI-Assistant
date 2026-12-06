@@ -1,5 +1,7 @@
 package vn.nhom6.his;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.modulith.core.ApplicationModules;
 import org.springframework.modulith.docs.Documenter;
@@ -15,6 +17,14 @@ class ModularityTests {
     @Test
     void ranhGioiModuleHopLe() {
         modules.verify();
+    }
+
+    /** 6 module nghiệp vụ + thống kê (his-app) + 2 module mở contracts, shared — thêm/bớt module là phải sửa rule. */
+    @Test
+    void du9Module() {
+        assertThat(modules.stream().map(m -> m.getIdentifier().toString()))
+                .containsExactlyInAnyOrder("danhmuc", "nguoidung", "lichkham", "hosobenhan", "vienphi", "trolyai",
+                        "thongke", "contracts", "shared");
     }
 
     @Test

@@ -11,8 +11,8 @@ import { useCallback, useEffect, useState } from 'react'
 import Loading from '../../components/General/Loading'
 import { layThongBaoLoi } from '../../services/api'
 import type { PagedResult } from '../../services/danhMuc'
-import { hienNgayGio } from '../../services/lichKham'
 import { nguoiDungApi, type ThongBao } from '../../services/nguoiDung'
+import { hienNgayGio } from '../../utils/dinhDang'
 
 const MOI_TRANG = 10
 

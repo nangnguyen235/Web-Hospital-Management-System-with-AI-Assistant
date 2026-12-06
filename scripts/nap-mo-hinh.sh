@@ -1,27 +1,28 @@
 #!/usr/bin/env bash
-# Nạp mô hình chatbot AI 1 vào container ai-model (Ollama). Chạy ở thư mục chứa compose.yaml:
-# EC2 là /opt/his, máy dev là gốc repo (Git Bash). Chỉ cần chạy khi đổi mô hình — mô hình nằm trong volume ollama_data.
+# Nạp mô hình cho container ai-model (trợ lý AI, BR-23). Chạy ở thư mục chứa compose.yaml:
+# EC2 là /opt/his, máy dev là gốc repo (Git Bash). ai-model đọc ./mo-hinh/ (chỉ đọc) khi khởi động — script chỉ đặt tệp
+# vào đúng chỗ rồi khởi động lại container. ai-model KHÔNG có Internet nên mọi tệp phải tải về trước ở đây.
 #
-#   bash scripts/nap-mo-hinh.sh --zip F     giải nén F = thehos-mo-hinh.zip (file Output DUY NHẤT của notebook Kaggle)
-#                                           vào ./mo-hinh/ rồi nạp — cách thường dùng sau mỗi lần train
-#   bash scripts/nap-mo-hinh.sh             dùng .gguf + Modelfile đã có sẵn trong ./mo-hinh/
-#   bash scripts/nap-mo-hinh.sh --tu-r2    tải ./mo-hinh/ từ bucket sao lưu trước (rclone remote r2-sao-luu, trên EC2)
-#   bash scripts/nap-mo-hinh.sh --sao-luu   đẩy .gguf + Modelfile trong ./mo-hinh/ lên bucket sao lưu (giữ bản đang chạy)
-#   bash scripts/nap-mo-hinh.sh --goc       chưa train xong: dùng mô hình gốc qwen2.5:0.5b, cùng template với bản tự train
-#                                           CHỈ để thử trên máy dev — bản gốc vẫn kê thuốc kèm liều dù prompt cấm
-#                                           (đo 2026-11-18), KHÔNG dùng trên production.
-#
-# Tên mô hình = HIS_AI_MODEL_CHAT (mặc định thehos-chatbot) → backend không phải sửa gì khi thay mô hình.
+#   bash scripts/nap-mo-hinh.sh --zip F   giải nén F = thehos-mo-hinh.zip (Output của notebook Kaggle) vào ./mo-hinh/
+#   bash scripts/nap-mo-hinh.sh --e5      tải embedding multilingual-e5-small (ONNX, ~120 MB, MIT) vào ./mo-hinh/e5-small/
+#   bash scripts/nap-mo-hinh.sh --tu-r2   tải ./mo-hinh/ từ bucket sao lưu (rclone remote r2-sao-luu, trên EC2)
+#   bash scripts/nap-mo-hinh.sh --sao-luu đẩy GGUF + e5-small + thong-tin.json trong ./mo-hinh/ lên bucket sao lưu
+#   bash scripts/nap-mo-hinh.sh --goc     CHỈ máy dev, chưa fine-tune: tải Qwen2.5-1.5B-Instruct GGUF Q4_K_M chính thức;
+#                                         đặt HIS_AI_TEP_MO_HINH=qwen2.5-1.5b-instruct-q4_k_m.gguf trong .env.
+#                                         Bản gốc chưa học luật an toàn của TheHos — KHÔNG dùng trên production.
+#   bash scripts/nap-mo-hinh.sh           chỉ kiểm tệp có đủ rồi khởi động lại ai-model
 set -euo pipefail
 
-TEN="${HIS_AI_MODEL_CHAT:-thehos-chatbot}"
-REMOTE="${HIS_MO_HINH_REMOTE:-r2-sao-luu:thehos-sao-luu/mo-hinh}"
-MAU_MODELFILE="ai/chatbot/Modelfile"     # deploy.yml chép file này lên /opt/his/ai/chatbot/
 THU_MUC=./mo-hinh
+REMOTE="${HIS_MO_HINH_REMOTE:-r2-sao-luu:thehos-sao-luu/mo-hinh}"
+TEP_GGUF="${HIS_AI_TEP_MO_HINH:-$(sed -n 's/^HIS_AI_TEP_MO_HINH=//p' .env 2>/dev/null | tr -d '\r' | tail -1)}"
+TEP_GGUF="${TEP_GGUF:-thehos-agent-q4_k_m.gguf}"
+URL_GOC="https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf"
+URL_E5="https://huggingface.co/Xenova/multilingual-e5-small/resolve/main"
 CHE_DO="${1:-}"
 
 case "$CHE_DO" in
-  ""|--tu-r2|--sao-luu|--goc) ;;
+  ""|--e5|--tu-r2|--sao-luu|--goc) ;;
   --zip) GOI="${2:-}"; [ -f "$GOI" ] || { echo "Không thấy file zip: ${GOI:-<chưa ghi đường dẫn>}"; exit 2; } ;;
   *) echo "Tham số không hợp lệ: $CHE_DO (xem đầu file)"; exit 2 ;;
 esac
@@ -38,8 +39,8 @@ sys.stdout.reconfigure(encoding="utf-8"); sys.stderr.reconfigure(encoding="utf-8
 goi, dich = sys.argv[1], sys.argv[2]
 with zipfile.ZipFile(goi) as z:
     ten = z.namelist()
-    if "Modelfile" not in ten or not any(t.endswith(".gguf") for t in ten):
-        sys.exit(f"{goi} không có Modelfile + .gguf — không phải file Output của notebook Kaggle")
+    if not any(t.endswith(".gguf") for t in ten):
+        sys.exit(f"{goi} không có tệp .gguf — không phải file Output của notebook Kaggle")
     la = [t for t in ten if "/" in t or "\\" in t or t.startswith(".")]
     if la:
         sys.exit(f"{goi} có đường dẫn lạ {la} — dừng, không giải nén")
@@ -47,37 +48,38 @@ with zipfile.ZipFile(goi) as z:
         sys.exit(f"{goi} bị hỏng — tải lại từ tab Output của Kaggle")
     z.extractall(dich)
     for t in ten:
-        print(f"  {t:32s} {z.getinfo(t).file_size / 1e6:8.1f} MB")
+        print(f"  {t:36s} {z.getinfo(t).file_size / 1e6:8.1f} MB")
 PY
 }
 
-mkdir -p "$THU_MUC"     # tạo trước để thư mục thuộc user hiện tại (Docker tự tạo thì thuộc root)
+tai() {   # tai <url> <đích> — tải vào tệp tạm rồi đổi tên, đứt giữa chừng không để lại tệp hỏng
+  curl -fL --retry 3 -o "$2.tai" "$1" && mv "$2.tai" "$2"
+}
+
+mkdir -p "$THU_MUC/e5-small"   # tạo trước để thư mục thuộc user hiện tại (Docker tự tạo thì thuộc root)
 case "$CHE_DO" in
   --zip)     echo "Giải nén $GOI → $THU_MUC/"; giai_nen "$GOI" ;;
+  --e5)      tai "$URL_E5/onnx/model_quantized.onnx" "$THU_MUC/e5-small/model_quantized.onnx"
+             tai "$URL_E5/tokenizer.json" "$THU_MUC/e5-small/tokenizer.json" ;;
   --tu-r2)   rclone copy "$REMOTE" "$THU_MUC" --progress ;;
-  --sao-luu) rclone copy "$THU_MUC" "$REMOTE" --include '*.gguf' --include 'Modelfile' --include 'thong-tin.json' --progress
+  --sao-luu) rclone copy "$THU_MUC" "$REMOTE" --include '*.gguf' --include 'e5-small/**' --include 'thong-tin.json' --progress
              echo "Đã đẩy lên $REMOTE"; exit 0 ;;
-  --goc)     [ -f "$MAU_MODELFILE" ] || { echo "Thiếu $MAU_MODELFILE"; exit 1; }
-             sed 's|^FROM .*|FROM qwen2.5:0.5b|' "$MAU_MODELFILE" > "$THU_MUC/Modelfile.goc" ;;
+  --goc)     echo "CẢNH BÁO: mô hình gốc chưa fine-tune — chỉ để thử trên máy dev."
+             TEP_GGUF="qwen2.5-1.5b-instruct-q4_k_m.gguf"
+             [ -f "$THU_MUC/$TEP_GGUF" ] || tai "$URL_GOC" "$THU_MUC/$TEP_GGUF" ;;
   "")        ;;
 esac
 
-docker compose up -d ai-model
-for _ in $(seq 1 30); do
-  docker compose exec -T ai-model ollama list >/dev/null 2>&1 && break
-  sleep 2
+for t in "$TEP_GGUF" e5-small/model_quantized.onnx e5-small/tokenizer.json; do
+  [ -s "$THU_MUC/$t" ] || { echo "Thiếu $THU_MUC/$t — xem các tham số ở đầu file (--zip, --e5, --tu-r2)"; exit 1; }
 done
 
-if [ "$CHE_DO" = "--goc" ]; then
-  echo "CẢNH BÁO: mô hình gốc chưa fine-tune có thể kê thuốc, chẩn đoán — chỉ dùng để thử trên máy dev."
-  docker compose exec -T ai-model ollama pull qwen2.5:0.5b
-  docker compose exec -T ai-model ollama create "$TEN" -f /mo-hinh/Modelfile.goc
-else
-  [ -f "$THU_MUC/Modelfile" ] || { echo "Thiếu $THU_MUC/Modelfile — chạy: bash scripts/nap-mo-hinh.sh --zip <đường dẫn>/thehos-mo-hinh.zip"; exit 1; }
-  GGUF="$(sed -n 's|^FROM \./||p' "$THU_MUC/Modelfile" | tr -d '\r')"
-  [ -n "$GGUF" ] && [ -f "$THU_MUC/$GGUF" ] || { echo "Thiếu file .gguf ghi ở dòng FROM của Modelfile: $THU_MUC/$GGUF"; exit 1; }
-  docker compose exec -T ai-model ollama create "$TEN" -f /mo-hinh/Modelfile
-fi
-
-docker compose exec -T ai-model ollama list
-echo "Thử: docker compose exec ai-model ollama run $TEN 'Tôi bị đau họng 3 ngày, nên khám khoa nào?'"
+HIS_AI_TEP_MO_HINH="$TEP_GGUF" docker compose up -d --force-recreate ai-model
+echo "Chờ ai-model nạp mô hình và dựng chỉ mục (tối đa 4 phút)…"
+for _ in $(seq 1 48); do
+  TT="$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q ai-model)" 2>/dev/null || echo khong-co)"
+  [ "$TT" = "healthy" ] && { echo "ai-model sẵn sàng với $TEP_GGUF"; exit 0; }
+  sleep 5
+done
+docker compose logs --tail 50 ai-model
+echo "ai-model chưa healthy (trạng thái: $TT)"; exit 1

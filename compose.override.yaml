@@ -13,5 +13,11 @@ services:
     ports:
       - "127.0.0.1:3317:3306"               # chạy backend từ IDE: jdbc:mysql://localhost:3317/his (tránh 3306/3307 hay bị chiếm)
   ai-model:
+    build: ./ai/dich-vu
+    image: his-ai-model:dev
     ports:
-      - "127.0.0.1:11434:11434"             # backend chạy từ IDE + chấm mô hình: python ai/chatbot/danh_gia.py
+      - "127.0.0.1:18000:8000"              # backend chạy từ IDE + chấm mô hình: python ai/huan-luyen/danh_gia.py
+    networks: [ai-net, ai-dev]              # ai-net là internal nên không publish được cổng → thêm mạng thường, CHỈ máy dev
+
+networks:
+  ai-dev:

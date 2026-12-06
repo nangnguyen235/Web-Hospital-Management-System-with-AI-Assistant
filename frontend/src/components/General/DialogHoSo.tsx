@@ -5,6 +5,18 @@ import { useEffect, useState } from 'react'
 import { danhMucApi, type DanToc } from '../../services/danhMuc'
 import { TEN_GIOI_TINH, type HoSo, type LuuHoSo } from '../../services/nguoiDung'
 import DialogForm from './DialogForm'
+import { congNgay, ngayISO } from '../../utils/dinhDang'
+
+/** Ngày sinh hợp lệ: từ 01/01/1900 tới hôm qua (backend @Past cũng chặn hôm nay). */
+const NGAY_SINH_SOM_NHAT = '1900-01-01'
+const ngaySinhMuonNhat = () => congNgay(ngayISO(new Date()), -1)
+
+function loiNgaySinh(ngaySinh: string): string | null {
+  if (!ngaySinh) return 'Vui lòng nhập ngày sinh'
+  if (ngaySinh > ngaySinhMuonNhat()) return 'Ngày sinh phải trước hôm nay'
+  if (ngaySinh < NGAY_SINH_SOM_NHAT) return 'Ngày sinh không hợp lệ'
+  return null
+}
 
 const TRONG: LuuHoSo = { hoTen: '', soDienThoai: '', email: '', gioiTinh: '', soCccd: '', diaChi: '', ngaySinh: '', danTocId: '' }
 
@@ -19,6 +31,8 @@ const tuHoSo = (h: HoSo | null): LuuHoSo =>
 interface Props {
   mo: boolean
   hoSo: HoSo | null
+  /** Giá trị điền sẵn khi thêm hồ sơ mới (thông tin tài khoản vừa đăng ký). */
+  macDinh?: Partial<LuuHoSo>
   dangGui?: boolean
   onDong: () => void
   onLuu: (g: LuuHoSo) => void
@@ -30,8 +44,8 @@ export default function DialogHoSo(props: Props) {
   return <NoiDung key={props.mo ? `mo-${props.hoSo?.id ?? 'moi'}` : 'dong'} {...props} />
 }
 
-function NoiDung({ mo, hoSo, dangGui, onDong, onLuu }: Props) {
-  const [g, setG] = useState<LuuHoSo>(() => tuHoSo(hoSo))
+function NoiDung({ mo, hoSo, macDinh, dangGui, onDong, onLuu }: Props) {
+  const [g, setG] = useState<LuuHoSo>(() => (hoSo ? tuHoSo(hoSo) : { ...TRONG, ...macDinh }))
   const [daGui, setDaGui] = useState(false)
   const [danToc, setDanToc] = useState<DanToc[]>([])
   useEffect(() => {
@@ -39,7 +53,8 @@ function NoiDung({ mo, hoSo, dangGui, onDong, onLuu }: Props) {
   }, [])
 
   const sua = (p: Partial<LuuHoSo>) => setG({ ...g, ...p })
-  const thieu = { hoTen: !g.hoTen.trim(), ngaySinh: !g.ngaySinh, gioiTinh: !g.gioiTinh }
+  const loiNgay = loiNgaySinh(g.ngaySinh)
+  const thieu = { hoTen: !g.hoTen.trim(), ngaySinh: Boolean(loiNgay), gioiTinh: !g.gioiTinh }
 
   return (
     <DialogForm
@@ -64,7 +79,8 @@ function NoiDung({ mo, hoSo, dangGui, onDong, onLuu }: Props) {
             value={g.ngaySinh}
             onChange={(e) => sua({ ngaySinh: e.target.value })}
             error={daGui && thieu.ngaySinh}
-            slotProps={{ inputLabel: { shrink: true } }}
+            helperText={daGui && loiNgay ? loiNgay : ' '}
+            slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: NGAY_SINH_SOM_NHAT, max: ngaySinhMuonNhat() } }}
           />
           <TextField
             fullWidth

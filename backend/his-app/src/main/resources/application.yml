@@ -31,8 +31,8 @@ spring:
       mail.smtp.writetimeout: 10000
   servlet:
     multipart:
-      max-file-size: 25MB
-      max-request-size: 25MB
+      max-file-size: 12MB    # tệp lớn nhất: kết quả xét nghiệm 10 MB (NFR-04)
+      max-request-size: 12MB
   modulith:
     events:
       republish-outstanding-events-on-restart: true
@@ -88,21 +88,15 @@ his:
     pay-url: ${HIS_VNPAY_PAY_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
     return-url: ${HIS_VNPAY_RETURN_URL:http://localhost:5173/thanh-toan/ket-qua}
   tro-ly-ai:
-    # AI 1 – Chatbot (BR-23): mô hình tự fine-tune chạy bằng Ollama trong container ai-model (chuẩn OpenAI /v1)
-    mo-hinh-noi-bo:
-      url: ${HIS_AI_MODEL_URL:http://localhost:11434/v1}
-      ten: ${HIS_AI_MODEL_CHAT:thehos-chatbot}
-      giay-cho: 60            # 60 s nội bộ + 30 s Gemini < 100 s — Cloudflare cắt request quá 100 s (lỗi 524)
-    # Dự phòng khi ai-model lỗi — chỉ dùng khi có HIS_GEMINI_API_KEY (bí mật, chỉ ở .env)
-    gemini:
-      url: https://generativelanguage.googleapis.com/v1beta/openai
-      ten: ${HIS_GEMINI_MODEL:gemini-2.5-flash}
-      khoa: ${HIS_GEMINI_API_KEY:}
-      giay-cho: 30
-    du-phong-gemini: ${HIS_AI_CHATBOT_DU_PHONG_GEMINI:true}
+    # Trợ lý sức khỏe một agent (BR-23): container ai-model (Python, llama.cpp + FAISS) trong mạng nội bộ ai-net.
+    # Không dùng API AI bên ngoài; ai-model lỗi/quá giờ → chế độ luật.
+    url: ${HIS_AI_MODEL_URL:http://localhost:18000}
+    tong-giay-cho: 45         # cả một tin (mọi lượt gọi mô hình + công cụ) < 100 s Cloudflare (NFR-01)
+    so-vong-toi-da: 2         # số lượt gọi công cụ tối đa mỗi tin
+    so-tin-dong-thoi: 3       # toàn hệ thống — mô hình chạy CPU, mỗi lúc một câu
     khoa-mac-dinh: ${HIS_AI_KHOA_MAC_DINH:Nội tổng quát}
-    so-tin-nhan-ngu-canh: 6   # = SO_TIN_NGU_CANH trong ai/chatbot/chuan_bi_du_lieu.py
-    so-token-toi-da: 256      # câu trả lời mẫu ≤ 5 câu (~100–150 token); = num_predict của Modelfile
+    so-tin-nhan-ngu-canh: 6   # = SO_TIN_NGU_CANH trong ai/huan-luyen/sinh_du_lieu.py
+    so-token-toi-da: 256
     nhiet-do: 0.3
   seed:
     admin:

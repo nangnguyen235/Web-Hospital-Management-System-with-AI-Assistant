@@ -29,9 +29,10 @@ target/
 # Mô hình AI — file lớn, lưu ở bucket R2 sao lưu (scripts/nap-mo-hinh.sh), KHÔNG đưa vào git
 mo-hinh/
 *.gguf
-ai/chatbot/dau-ra/
-ai/chatbot/du-lieu/ngoai/
+ai/huan-luyen/dau-ra/
+ai/huan-luyen/du-lieu/ngoai/
 __pycache__/
+.pytest_cache/
 
 # Node / frontend
 node_modules/

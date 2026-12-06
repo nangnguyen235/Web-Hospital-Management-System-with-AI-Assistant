@@ -21,11 +21,11 @@ import Loading from '../../components/General/Loading'
 import PageHeader from '../../components/General/PageHeader'
 import { layThongBaoLoi } from '../../services/api'
 import { danhMucApi, type Phong } from '../../services/danhMuc'
-import { lichKhamApi, TEN_BUOI, tenThu, type Buoi, type LichDieuDuong } from '../../services/lichKham'
+import { CAC_THU, lichKhamApi, TEN_BUOI, tenThu, type Buoi, type LichDieuDuong } from '../../services/lichKham'
 import { nguoiDungApi, type NhanVienGon } from '../../services/nguoiDung'
 import { GRADIENT } from '../../theme'
 
-const THU = [1, 2, 3, 4, 5, 6, 7]
+
 const BUOI: Buoi[] = ['SANG', 'CHIEU']
 
 /** FR-DD-12, BR-08: điều dưỡng trưởng phân công điều dưỡng của khoa vào phòng theo thứ + buổi; xóa một hoặc nhiều. */
@@ -119,7 +119,7 @@ export default function PhanCongPage() {
                 </TableRow>
               )}
               {[...ds]
-                .sort((a, b) => a.thuTrongTuan - b.thuTrongTuan || a.buoi.localeCompare(b.buoi))
+                .sort((a, b) => ((a.thuTrongTuan + 5) % 7) - ((b.thuTrongTuan + 5) % 7) || a.buoi.localeCompare(b.buoi))
                 .map((d) => (
                   <TableRow key={d.id} hover>
                     <TableCell padding="checkbox">
@@ -154,7 +154,7 @@ export default function PhanCongPage() {
                 <TableHead>
                   <TableRow>
                     <TableCell />
-                    {THU.map((t) => (
+                    {CAC_THU.map((t) => (
                       <TableCell key={t} align="center">{tenThu(t)}</TableCell>
                     ))}
                   </TableRow>
@@ -163,7 +163,7 @@ export default function PhanCongPage() {
                   {BUOI.map((b) => (
                     <TableRow key={b}>
                       <TableCell>{TEN_BUOI[b]}</TableCell>
-                      {THU.map((t) => (
+                      {CAC_THU.map((t) => (
                         <TableCell key={t} align="center" padding="checkbox">
                           <Checkbox checked={form.ca.includes(`${t}-${b}`)} onChange={() => doiCa(`${t}-${b}`)} />
                         </TableCell>

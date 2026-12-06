@@ -8,7 +8,8 @@ import BangLich from '../../components/General/BangLich'
 import PageHeader from '../../components/General/PageHeader'
 import { layThongBaoLoi } from '../../services/api'
 import { danhMucApi, type Khoa, type Phong } from '../../services/danhMuc'
-import { congNgay, lichKhamApi, ngayISO, type Lich } from '../../services/lichKham'
+import { lichKhamApi, type Lich } from '../../services/lichKham'
+import { ngayISO, congNgay } from '../../utils/dinhDang'
 
 /** FR-AD-10: xem lịch khám theo khoa, phòng, khoảng ngày. */
 export default function LichKhamAdminPage() {

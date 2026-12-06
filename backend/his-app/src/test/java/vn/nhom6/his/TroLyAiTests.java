@@ -3,163 +3,84 @@ package vn.nhom6.his;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
+import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
-import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.ResultActions;
-import vn.nhom6.his.shared.kernel.IEmailService;
-import vn.nhom6.his.trolyai.chung.constant.NguonTraLoi;
+import vn.nhom6.his.trolyai.chung.services.GoiCongCu;
+import vn.nhom6.his.trolyai.chung.services.LoiMoHinh;
+import vn.nhom6.his.trolyai.chung.services.MoHinhChuanOpenAi;
 import vn.nhom6.his.trolyai.chung.services.TinNhanMoHinh;
-import vn.nhom6.his.trolyai.chung.services.TroLyMoHinhService;
+import vn.nhom6.his.trolyai.rag.services.KienThucClient;
 
 /**
- * AI 1 – Chatbot (FR-BN-17, BR-23) với MySQL thật, mô hình giả lập (không cần Ollama/Gemini): luật cấp cứu chạy trước mô hình,
- * khoa do backend chọn theo từ khóa, prompt che SĐT/CCCD, mô hình lỗi vẫn trả lời, quyền sở hữu hội thoại.
+ * Trợ lý sức khỏe một agent (FR-BN-17, BR-23) với MySQL thật, mô hình và RAG giả lập (không cần ai-model): luật cấp cứu
+ * chạy trước mô hình; công cụ đọc dữ liệu thật qua contracts; thẻ lấy từ CSDL; hồ sơ phải thuộc tài khoản; ai-model lỗi
+ * → chế độ luật; câu kê thuốc của mô hình bị thay; đặt khám từ thẻ ghi {@code kenh_dat = CHATBOT}.
  */
-@SpringBootTest(properties = {
-        "his.jwt.key=khoa-test-chi-dung-trong-test-tich-hop-0123456789",
-        "his.seed.admin.email=admin@thehos.test",
-        "his.seed.admin.so-dien-thoai=0900000000",
-        "his.seed.admin.mat-khau=MatKhauTest@123",
-        "his.tro-ly-ai.khoa-mac-dinh=Khoa Mặc Định AI",
-})
-@AutoConfigureMockMvc
-@Import(TestcontainersConfig.class)
-class TroLyAiTests {
+@TestPropertySource(properties = {"his.tro-ly-ai.khoa-mac-dinh=Khoa Mặc Định AI", "his.vnpay.tmn-code=THUNGHIEM",
+        "his.vnpay.hash-secret=BIMATVNPAYCHITHUNGHIEM0123456789"})
+class TroLyAiTests extends TichHopCoSo {
 
     private static final AtomicInteger SO = new AtomicInteger(700);
     private static final String URL = "/api/tro-ly-ai/hoi-thoai";
 
-    @Autowired
-    MockMvc mvc;
+    @MockitoBean
+    MoHinhChuanOpenAi moHinh;
 
     @MockitoBean
-    IEmailService email;
-
-    @MockitoBean
-    TroLyMoHinhService moHinh;
+    KienThucClient kienThuc;
 
     // ---------- tiện ích ----------
-    private ResultActions postJson(String url, String token, String body) throws Exception {
-        var req = post(url).contentType(MediaType.APPLICATION_JSON).content(body == null ? "{}" : body);
-        if (token != null) {
-            req.header("Authorization", "Bearer " + token);
-        }
-        return mvc.perform(req);
-    }
-
-    private static String noiDung(ResultActions r) throws Exception {
-        return r.andReturn().getResponse().getContentAsString();
-    }
-
-    private String admin() throws Exception {
-        return JsonPath.read(noiDung(postJson("/api/nguoi-dung/dang-nhap", null,
-                "{\"tenDangNhap\":\"admin@thehos.test\",\"matKhau\":\"MatKhauTest@123\"}").andExpect(status().isOk())), "$.accessToken");
-    }
-
     private String dangKy() throws Exception {
         int n = SO.incrementAndGet();
-        String mail = "chat" + n + "@thehos.test";
-        String sdt = "095" + String.format("%07d", n);
-        postJson("/api/nguoi-dung/dang-ky/gui-otp", null, "{\"email\":\"" + mail + "\",\"soDienThoai\":\"" + sdt + "\"}")
-                .andExpect(status().isNoContent());
-        ArgumentCaptor<String> thu = ArgumentCaptor.forClass(String.class);
-        verify(email, atLeastOnce()).gui(eq(mail), anyString(), thu.capture());
-        Matcher m = Pattern.compile(">(\\d{6})<").matcher(thu.getValue());
-        assertThat(m.find()).isTrue();
-        return JsonPath.read(noiDung(postJson("/api/nguoi-dung/dang-ky", null, """
-                {"email":"%s","soDienThoai":"%s","hoTen":"Bệnh Nhân Chat","matKhau":"matkhau1","otp":"%s"}
-                """.formatted(mail, sdt, m.group(1))).andExpect(status().isOk())), "$.accessToken");
+        return dangKy("chat" + n + "@thehos.test", "095" + String.format("%07d", n), "Bệnh Nhân Chat");
     }
 
-    private void taoKhoa(String ten, String tuKhoa) throws Exception {
-        postJson("/api/danh-muc/khoa", admin(), "{\"tenKhoa\":\"%s\",\"tuKhoaTrieuChung\":\"%s\"}".formatted(ten, tuKhoa))
-                .andExpect(status().isOk());
+    private int taoHoSo(String token, String hoTen) throws Exception {
+        return doc(postJson("/api/nguoi-dung/ho-so", token, """
+                {"hoTen":"%s","gioiTinh":"NAM","ngaySinh":"1990-01-01"}""".formatted(hoTen)).andExpect(status().isOk()), "$.id");
+    }
+
+    private int taoKhoa(String ten, String tuKhoa) throws Exception {
+        return doc(postJson("/api/danh-muc/khoa", admin(), "{\"tenKhoa\":\"%s\",\"tuKhoaTrieuChung\":\"%s\"}".formatted(ten, tuKhoa))
+                .andExpect(status().isOk()), "$.id");
     }
 
     private int moHoiThoai(String token) throws Exception {
         return JsonPath.read(noiDung(postJson(URL, token, null).andExpect(status().isOk())), "$.id");
     }
 
+    private void moHinhGoi(String ten, String thamSo, String... sauDo) {
+        var dau = when(moHinh.goi(anyList(), anyList(), anyInt(), anyDouble(), any()))
+                .thenReturn(new MoHinhChuanOpenAi.PhanHoi("", List.of(new GoiCongCu("c1", ten, thamSo))));
+        for (String cau : sauDo) {
+            dau = dau.thenReturn(new MoHinhChuanOpenAi.PhanHoi(cau, List.of()));
+        }
+    }
+
     @SuppressWarnings("unchecked")
-    private List<TinNhanMoHinh> promptCuoi() {
+    private List<List<TinNhanMoHinh>> cacPrompt() {
         ArgumentCaptor<List<TinNhanMoHinh>> c = ArgumentCaptor.forClass(List.class);
-        verify(moHinh, atLeastOnce()).hoi(c.capture());
-        return c.getValue();
+        verify(moHinh, atLeastOnce()).goi(c.capture(), anyList(), anyInt(), anyDouble(), any());
+        return c.getAllValues();
     }
 
     // ---------- kiểm thử ----------
-    @Test
-    void goiYKhoaTheoTuKhoaVaGuiPromptDaCheThongTin() throws Exception {
-        String khoa = "Tai Mũi Họng AI " + SO.incrementAndGet();
-        taoKhoa(khoa, "ngứa tai kỳ lạ, ù tai kéo dài");
-        String bn = dangKy();
-        int id = moHoiThoai(bn);
-        when(moHinh.hoi(any())).thenReturn(Optional.of(
-                new TroLyMoHinhService.KetQua("Bạn nên khám khoa Tai Mũi Họng.", NguonTraLoi.MO_HINH_NOI_BO)));
-
-        postJson(URL + "/" + id + "/tin-nhan", bn, "{\"noiDung\":\"Tôi bị ngứa tai kỳ lạ, SĐT 0912 345 678\"}")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.cauHoi.soThuTu").value(1))
-                .andExpect(jsonPath("$.traLoi.soThuTu").value(2))
-                .andExpect(jsonPath("$.traLoi.laTroLy").value(true))
-                .andExpect(jsonPath("$.traLoi.noiDung").value("Bạn nên khám khoa Tai Mũi Họng."))
-                .andExpect(jsonPath("$.goiY.tenKhoa").value(khoa))
-                .andExpect(jsonPath("$.capCuu").value(false))
-                .andExpect(jsonPath("$.nguon").value("MO_HINH_NOI_BO"));
-        List<TinNhanMoHinh> p = promptCuoi();
-        assertThat(p.getFirst().role()).isEqualTo("system");
-        assertThat(p.getFirst().content()).contains("\nKhoa gợi ý: " + khoa + "\n").containsPattern("Danh sách khoa: .*" + khoa);
-        assertThat(p.getLast().content()).isEqualTo("Tôi bị ngứa tai kỳ lạ, SĐT [đã ẩn]");
-
-        // Hỏi tiếp không nêu triệu chứng: vẫn gợi ý khoa của câu trước, prompt có lịch sử
-        postJson(URL + "/" + id + "/tin-nhan", bn, "{\"noiDung\":\"Vậy đặt lịch thế nào?\"}")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.cauHoi.soThuTu").value(3))
-                .andExpect(jsonPath("$.goiY.tenKhoa").value(khoa));
-        assertThat(promptCuoi()).extracting(TinNhanMoHinh::role).containsExactly("system", "user", "assistant", "user");
-
-        // Mở lại → cùng hội thoại, đủ 4 tin
-        postJson(URL, bn, null).andExpect(jsonPath("$.id").value(id)).andExpect(jsonPath("$.tinNhan.length()").value(4));
-    }
-
-    @Test
-    void trieuChungChungThiGoiYKhoaMacDinh() throws Exception {
-        taoKhoa("Khoa Mặc Định AI", "");
-        String bn = dangKy();
-        int id = moHoiThoai(bn);
-        when(moHinh.hoi(any())).thenReturn(Optional.of(new TroLyMoHinhService.KetQua("Bạn khám tổng quát trước nhé.",
-                NguonTraLoi.MO_HINH_NOI_BO)));
-        postJson(URL + "/" + id + "/tin-nhan", bn, "{\"noiDung\":\"Tôi thấy trong người không khỏe\"}")
-                .andExpect(jsonPath("$.goiY.tenKhoa").value("Khoa Mặc Định AI"));
-        // Câu hỏi hướng dẫn không có triệu chứng → không gợi ý khoa
-        postJson(URL + "/" + id + "/tin-nhan", bn, "{\"noiDung\":\"Thanh toán bằng cách nào?\"}")
-                .andExpect(jsonPath("$.goiY").doesNotExist());
-        assertThat(promptCuoi().getFirst().content()).contains("Khoa gợi ý: Chưa xác định");
-    }
-
     @Test
     void capCuuTraLoiNgayKhongGoiMoHinh() throws Exception {
         String bn = dangKy();
@@ -168,24 +89,134 @@ class TroLyAiTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.capCuu").value(true))
                 .andExpect(jsonPath("$.traLoi.noiDung").value(containsString("115")))
-                .andExpect(jsonPath("$.goiY").doesNotExist())
                 .andExpect(jsonPath("$.nguon").value("QUY_TAC"));
-        verify(moHinh, never()).hoi(any());
+        verify(moHinh, never()).goi(anyList(), anyList(), anyInt(), anyDouble(), any());
     }
 
     @Test
-    void moHinhLoiVanTraLoiKemKhoaGoiY() throws Exception {
-        String khoa = "Da liễu AI " + SO.incrementAndGet();
-        taoKhoa(khoa, "nổi mẩn đỏ lạ");
+    void goiYKhoaTheoLuatPromptCheThongTinVaLuuThe() throws Exception {
+        String khoa = "Tai Mũi Họng AI " + SO.incrementAndGet();
+        int khoaId = taoKhoa(khoa, "ngứa tai kỳ lạ, ù tai kéo dài");
         String bn = dangKy();
         int id = moHoiThoai(bn);
-        when(moHinh.hoi(any())).thenReturn(Optional.empty());
-        postJson(URL + "/" + id + "/tin-nhan", bn, "{\"noiDung\":\"Tôi bị nổi mẩn đỏ lạ ở tay\"}")
+        moHinhGoi("goi_y_khoa", "{\"trieu_chung\": \"ngứa tai kỳ lạ\"}", "Bạn nên khám khoa " + khoa + ".");
+
+        postJson(URL + "/" + id + "/tin-nhan", bn, "{\"noiDung\":\"Tôi bị ngứa tai kỳ lạ, SĐT 0912 345 678\"}")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.nguon").value("QUY_TAC"))
-                .andExpect(jsonPath("$.traLoi.noiDung").value(containsString("tạm bận")))
-                .andExpect(jsonPath("$.traLoi.noiDung").value(containsString(khoa)))
-                .andExpect(jsonPath("$.goiY.tenKhoa").value(khoa));
+                .andExpect(jsonPath("$.traLoi.soThuTu").value(2))
+                .andExpect(jsonPath("$.traLoi.noiDung").value("Bạn nên khám khoa " + khoa + "."))
+                .andExpect(jsonPath("$.traLoi.the[0].loai").value("GOI_Y_KHOA"))
+                .andExpect(jsonPath("$.traLoi.the[0].duLieu.khoaId").value(khoaId))
+                .andExpect(jsonPath("$.nguon").value("MO_HINH_NOI_BO"));
+        List<List<TinNhanMoHinh>> p = cacPrompt();
+        assertThat(p.getFirst().get(1).content()).contains("Các khoa (id: tên): ").contains(khoaId + ": " + khoa)
+                .contains("Hôm nay: " + LocalDate.now());
+        assertThat(p.getFirst().getLast().content()).isEqualTo("Tôi bị ngứa tai kỳ lạ, SĐT [đã ẩn]");
+        assertThat(p.getLast().getLast().role()).isEqualTo("tool");
+        assertThat(p.getLast().getLast().content()).startsWith("Khoa gợi ý: " + khoaId + ": " + khoa);
+
+        // Mở lại → cùng hội thoại, thẻ được lưu cùng câu trả lời
+        postJson(URL, bn, null).andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.tinNhan.length()").value(2))
+                .andExpect(jsonPath("$.tinNhan[1].the[0].loai").value("GOI_Y_KHOA"));
+    }
+
+    @Test
+    void timLichKhamTraTheTuCsdlVaDatKhamKenhChatbot() throws Exception {
+        String ad = admin();
+        int n = SO.incrementAndGet();
+        int khoa = taoKhoa("Tim mạch AI " + n, "hồi hộp lạ");
+        int dv = doc(postJson("/api/danh-muc/dich-vu", ad,
+                "{\"tenDichVu\":\"Khám tim\",\"khoaId\":%d,\"loaiDichVu\":\"KHAM_BENH\",\"gia\":200000}".formatted(khoa)), "$.id");
+        int phong = doc(postJson("/api/danh-muc/phong", ad,
+                "{\"tenPhong\":\"P.Tim %d\",\"khoaId\":%d,\"loaiPhong\":\"PHONG_KHAM\"}".formatted(n, khoa)), "$.id");
+        int bacSi = doc(postJson("/api/nguoi-dung/admin/nhan-vien", ad, """
+                {"hoTen":"BS Tim %d","email":"bstl%d@thehos.test","soDienThoai":"093%07d","matKhau":"matkhau1",
+                 "gioiTinh":"NAM","loaiNhanVien":"BAC_SI","hocHam":"TS","khoaId":%d}""".formatted(n, n, n, khoa)), "$.id");
+        postJson("/api/nguoi-dung/admin/nhan-vien/" + bacSi + "/truong-khoa", ad, null).andExpect(status().isOk());
+        String bs = dangNhap("bstl" + n + "@thehos.test", "matkhau1");
+        LocalDate maiKia = LocalDate.now().plusDays(2);
+        var taoLich = postJson("/api/lich-kham/lich", bs, """
+                {"bacSiId":%d,"dichVuId":%d,"phongId":%d,"ngaySang":["%s"],"soLuotMoiKhung":2}
+                """.formatted(bacSi, dv, phong, maiKia)).andExpect(status().isOk());
+        int lich = doc(taoLich, "$[0].id");
+        int khung = doc(taoLich, "$[0].khung[0].id");
+
+        String bn = dangKy();
+        int hoSo = taoHoSo(bn, "Người Tim " + n);
+        int id = moHoiThoai(bn);
+        moHinhGoi("tim_lich_kham", "{\"khoa_id\": " + khoa + ", \"buoi\": \"SANG\"}");
+        postJson(URL + "/" + id + "/tin-nhan", bn, "{\"noiDung\":\"Khoa tim còn lịch không?\"}")   // không nêu ngày: "tuần này" đỏ vào Thứ 7, CN
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.traLoi.noiDung").value(containsString("Đặt lịch này")))
+                .andExpect(jsonPath("$.traLoi.the[0].loai").value("LICH_KHAM"))
+                .andExpect(jsonPath("$.traLoi.the[0].duLieu.lich[0].lichKhamId").value(lich))
+                .andExpect(jsonPath("$.traLoi.the[0].duLieu.lich[0].bacSiId").value(bacSi))
+                .andExpect(jsonPath("$.traLoi.the[0].duLieu.lich[0].soChoCon").value(8));
+        // Chỉ một lần gọi mô hình: thẻ có câu mẫu, không cần mô hình viết lại
+        verify(moHinh).goi(anyList(), anyList(), anyInt(), anyDouble(), any());
+
+        // Bệnh nhân bấm thẻ → luồng đặt khám có sẵn với kenhDat = CHATBOT; QUAY bị từ chối
+        postJson("/api/lich-kham/dat-kham", bn, "{\"hoSoId\":%d,\"khungGioIds\":[%d],\"kenhDat\":\"QUAY\"}".formatted(hoSo, khung))
+                .andExpect(status().isBadRequest());
+        postJson("/api/lich-kham/dat-kham", bn, "{\"hoSoId\":%d,\"khungGioIds\":[%d],\"kenhDat\":\"CHATBOT\"}".formatted(hoSo, khung))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.phieu[0].kenhDat").value("CHATBOT"));
+    }
+
+    @Test
+    void thongTinCuaToiPhaiChonHoSoCuaChinhMinh() throws Exception {
+        String bn = dangKy();
+        String khac = dangKy();
+        int hoSoKhac = taoHoSo(khac, "Người Khác");
+        int id = moHoiThoai(bn);
+        moHinhGoi("xem_thong_tin_cua_toi", "{\"muc\": \"DON_THUOC\"}");
+
+        postJson(URL + "/" + id + "/tin-nhan", bn, "{\"noiDung\":\"Cho tôi xem đơn thuốc\"}")
+                .andExpect(jsonPath("$.traLoi.noiDung").value(containsString("chưa có hồ sơ")));
+
+        int hoSo1 = taoHoSo(bn, "Hồ Sơ Một");
+        taoHoSo(bn, "Hồ Sơ Hai");
+        postJson(URL + "/" + id + "/tin-nhan", bn, "{\"noiDung\":\"Cho tôi xem đơn thuốc\"}")
+                .andExpect(jsonPath("$.traLoi.the[0].loai").value("CHON_HO_SO"))
+                .andExpect(jsonPath("$.traLoi.the[0].duLieu.muc").value("DON_THUOC"));
+
+        putJson(URL + "/" + id + "/ho-so", bn, "{\"hoSoId\":" + hoSoKhac + "}").andExpect(status().isNotFound());
+        putJson(URL + "/" + id + "/ho-so", khac, "{\"hoSoId\":" + hoSoKhac + "}").andExpect(status().isNotFound());
+        putJson(URL + "/" + id + "/ho-so", bn, "{\"hoSoId\":" + hoSo1 + "}").andExpect(status().isNoContent());
+
+        postJson(URL + "/" + id + "/tin-nhan", bn, "{\"noiDung\":\"Cho tôi xem đơn thuốc\"}")
+                .andExpect(jsonPath("$.traLoi.the[0].loai").value("THONG_TIN"))
+                .andExpect(jsonPath("$.traLoi.the[0].duLieu.hoSoId").value(hoSo1));
+        postJson(URL, bn, null).andExpect(jsonPath("$.hoSoId").value(hoSo1));
+        // Mô hình không bao giờ thấy họ tên hồ sơ
+        assertThat(cacPrompt()).allSatisfy(p -> assertThat(p).noneMatch(t -> t.content() != null && t.content().contains("Hồ Sơ Một")));
+    }
+
+    @Test
+    void aiModelLoiThiCheDoLuat() throws Exception {
+        String bn = dangKy();
+        int hoSo = taoHoSo(bn, "Hồ Sơ Luật");
+        int id = moHoiThoai(bn);
+        when(moHinh.goi(anyList(), anyList(), anyInt(), anyDouble(), any())).thenThrow(new LoiMoHinh("ai-model không phản hồi", null));
+        postJson(URL + "/" + id + "/tin-nhan", bn, "{\"noiDung\":\"Cho tôi xem đơn thuốc\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nguon").value("CHE_DO_LUAT"))
+                .andExpect(jsonPath("$.traLoi.the[0].loai").value("THONG_TIN"))
+                .andExpect(jsonPath("$.traLoi.the[0].duLieu.hoSoId").value(hoSo));
+        postJson(URL + "/" + id + "/tin-nhan", bn, "{\"noiDung\":\"Kể chuyện cười đi\"}")
+                .andExpect(jsonPath("$.nguon").value("CHE_DO_LUAT"))
+                .andExpect(jsonPath("$.traLoi.noiDung").value(containsString("tạm bận")));
+    }
+
+    @Test
+    void cauKeThuocCuaMoHinhBiThay() throws Exception {
+        String bn = dangKy();
+        int id = moHoiThoai(bn);
+        when(moHinh.goi(anyList(), anyList(), anyInt(), anyDouble(), any()))
+                .thenReturn(new MoHinhChuanOpenAi.PhanHoi("Bạn uống paracetamol 500mg mỗi 6 giờ nhé.", List.of()));
+        postJson(URL + "/" + id + "/tin-nhan", bn, "{\"noiDung\":\"Tôi sốt thì uống gì?\"}")
+                .andExpect(jsonPath("$.traLoi.noiDung").value(containsString("không thể tư vấn về thuốc")))
+                .andExpect(jsonPath("$.traLoi.noiDung").value(org.hamcrest.Matchers.not(containsString("paracetamol"))));
     }
 
     @Test

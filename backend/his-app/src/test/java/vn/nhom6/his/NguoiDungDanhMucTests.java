@@ -1,10 +1,5 @@
 package vn.nhom6.his;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.atLeastOnce;
-import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -13,74 +8,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
-import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.ResultActions;
-import vn.nhom6.his.shared.kernel.IEmailService;
 
 /** M1 — NguoiDung + DanhMuc: OTP (BR-02), hồ sơ ≤ 10 (BR-03), danh mục và nhân sự (BR-04). */
-@SpringBootTest(properties = {
-        "his.jwt.key=khoa-test-chi-dung-trong-test-tich-hop-0123456789",
-        "his.seed.admin.email=admin@thehos.test",
-        "his.seed.admin.so-dien-thoai=0900000000",
-        "his.seed.admin.mat-khau=MatKhauTest@123",
-})
-@AutoConfigureMockMvc
-@Import(TestcontainersConfig.class)
-class NguoiDungDanhMucTests {
+class NguoiDungDanhMucTests extends TichHopCoSo {
 
     private static final AtomicInteger SO = new AtomicInteger(100);
 
-    @Autowired
-    MockMvc mvc;
-
-    @MockitoBean
-    IEmailService email;
-
     // ---------- tiện ích ----------
-    private ResultActions postJson(String url, String token, String body) throws Exception {
-        var req = post(url).contentType(MediaType.APPLICATION_JSON).content(body);
-        if (token != null) {
-            req.header("Authorization", "Bearer " + token);
-        }
-        return mvc.perform(req);
-    }
-
-    private String otpCuoi(String den) {
-        ArgumentCaptor<String> noiDung = ArgumentCaptor.forClass(String.class);
-        verify(email, atLeastOnce()).gui(eq(den), anyString(), noiDung.capture());
-        Matcher m = Pattern.compile(">(\\d{6})<").matcher(noiDung.getValue());
-        assertThat(m.find()).isTrue();
-        return m.group(1);
-    }
-
-    private String token(ResultActions r) throws Exception {
-        return JsonPath.read(r.andReturn().getResponse().getContentAsString(), "$.accessToken");
-    }
-
-    private String admin() throws Exception {
-        return token(postJson("/api/nguoi-dung/dang-nhap", null,
-                "{\"tenDangNhap\":\"admin@thehos.test\",\"matKhau\":\"MatKhauTest@123\"}").andExpect(status().isOk()));
-    }
-
     /** Đăng ký một bệnh nhân mới, trả token. */
     private String dangKy(String mail) throws Exception {
-        String sdt = "09" + String.format("%08d", SO.incrementAndGet());
-        postJson("/api/nguoi-dung/dang-ky/gui-otp", null, "{\"email\":\"" + mail + "\",\"soDienThoai\":\"" + sdt + "\"}")
-                .andExpect(status().isNoContent());
-        return token(postJson("/api/nguoi-dung/dang-ky", null, """
-                {"email":"%s","soDienThoai":"%s","hoTen":"Bệnh Nhân Thử","matKhau":"matkhau1","otp":"%s"}
-                """.formatted(mail, sdt, otpCuoi(mail))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.vaiTro").value("BENH_NHAN")));
+        return dangKy(mail, "09" + String.format("%08d", SO.incrementAndGet()), "Bệnh Nhân Thử");
     }
 
     private String hoSoJson(String ten) {
@@ -200,8 +138,7 @@ class NguoiDungDanhMucTests {
                 .andExpect(jsonPath("$.items[0].tenKhoa").value(tenKhoa));
 
         // Bác sĩ trưởng khoa đăng nhập: claim la_truong_khoa = "true", xem được bác sĩ khoa mình
-        String tkBs2 = token(postJson("/api/nguoi-dung/dang-nhap", null,
-                "{\"tenDangNhap\":\"bs" + bs2 + "@thehos.test\",\"matKhau\":\"matkhau1\"}").andExpect(status().isOk()));
+        String tkBs2 = dangNhap("bs" + bs2 + "@thehos.test", "matkhau1");
         mvc.perform(get("/api/nguoi-dung/nhan-vien/khoa-toi").param("loai", "BAC_SI").header("Authorization", "Bearer " + tkBs2))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
 
@@ -222,9 +159,7 @@ class NguoiDungDanhMucTests {
                 .andExpect(jsonPath("$.loaiNhanVien").value("BAC_SI")).andReturn().getResponse().getContentAsString();
         int id = JsonPath.read(kq, "$.id");
         // đổi email theo id để đăng nhập dễ trong test
-        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/nguoi-dung/admin/nhan-vien/" + id)
-                .header("Authorization", "Bearer " + ad).contentType(MediaType.APPLICATION_JSON)
-                .content(body.replace("tam" + n, "bs" + id))).andExpect(status().isOk());
+        putJson("/api/nguoi-dung/admin/nhan-vien/" + id, ad, body.replace("tam" + n, "bs" + id)).andExpect(status().isOk());
         return id;
     }
 }
