@@ -105,3 +105,21 @@ Hai file của task là `frontend/src/services/thongKe.ts` và `frontend/src/ser
 `TrangThaiGiaoDich` có ba giá trị: `DANG_XU_LY`, `THANH_CONG`, `THAT_BAI`. `LoaiThanhToan` phân biệt `DAT_KHAM` và `XET_NGHIEM`. Đối tượng `GiaoDich` lưu riêng `soTien`, `phi`, `tongTien`.
 
 Giao diện nhận URL thanh toán hoặc hiển thị QR chưa chứng minh giao dịch thành công. Cần lấy kết quả backend qua service và kiểm tra đúng `giaoDichId`. Khi kiểm thử luồng trả về, giữ nguyên query string; không tự sửa các tham số của kết quả VNPAY.
+
+## 5. Hook phân trang — task 080
+
+`frontend/src/hooks/useDanhSachPhanTrang.ts` nhận hàm tải dữ liệu có chữ ký:
+
+```ts
+(tuKhoa: string, page: number, pageSize: number) => Promise<PagedResult<T>>
+```
+
+Hook trả về `duLieu`, `trang`, `soDong`, `setTrang`, `setSoDong`, `lamMoi`, `tim`. Trang giao diện bắt đầu từ **0**, còn tham số gửi vào API là `trang + 1`; mặc định mỗi trang có **10** dòng.
+
+`tim()` cắt khoảng trắng và đưa về trang đầu. `lamMoi()` tăng bộ đếm để kích hoạt tải lại. Hàm `tai` không nằm trong dependency của effect; trang gọi cần chủ động `lamMoi()` khi bộ lọc bên ngoài thay đổi. Hook báo lỗi bằng `layThongBaoLoi()` và snackbar.
+
+Biến `huy` được bật trong cleanup để bỏ qua kết quả cũ khi effect kết thúc. Nó không hủy request HTTP đã gửi. Hook cũng không tự xóa dữ liệu đang hiển thị trước mỗi lần tải lại.
+
+`Cot<T>` mô tả nhãn cột, cách hiển thị, độ rộng và mốc ẩn cột. `ThaoTac<T>` mô tả nhãn, callback, màu và điều kiện ẩn. `thaoTacXoa()` đổi nhãn giữa “Xóa” và “Khôi phục” theo `daXoa`; thao tác thực tế do callback của trang thực hiện.
+
+Tình huống cần kiểm tra: tìm kiếm từ trang cuối; đổi số dòng; đổi bộ lọc ngoài; phản hồi mạng đến sai thứ tự; trang không có dữ liệu; tải lỗi khi đã có dữ liệu cũ.
