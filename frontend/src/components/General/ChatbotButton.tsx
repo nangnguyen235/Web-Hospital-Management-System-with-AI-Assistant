@@ -1,38 +1,59 @@
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded'
 import SmartToyRoundedIcon from '@mui/icons-material/SmartToyRounded'
-import Dialog from '@mui/material/Dialog'
-import DialogContent from '@mui/material/DialogContent'
-import DialogTitle from '@mui/material/DialogTitle'
 import Fab from '@mui/material/Fab'
+import Paper from '@mui/material/Paper'
 import Tooltip from '@mui/material/Tooltip'
-import Typography from '@mui/material/Typography'
 import { useState } from 'react'
-import { GRADIENT } from '../../theme'
+import { CHUYEN_DONG, GRADIENT, hoatCanh, KHI_HOVER } from '../../theme'
+import KhungChatbot from './KhungChatbot'
 
-/** Nút nổi mở chatbot AI 1 (FR-BN-17) — đợt này chỉ là khung, nối module TroLyAi ở sprint sau. */
+/** Nút nổi mở chatbot AI 1 (FR-BN-17) — khung chat neo góc phải dưới, trên nút. */
 export default function ChatbotButton() {
   const [mo, setMo] = useState(false)
   return (
     <>
-      <Tooltip title="Trợ lý AI tư vấn & đặt khám">
-        <Fab
-          onClick={() => setMo(true)}
-          sx={{ position: 'fixed', right: 24, bottom: 24, color: '#fff', background: GRADIENT.dangNhap }}
-          aria-label="Mở trợ lý AI"
+      {mo && (
+        <Paper
+          role="dialog"
+          aria-label="Trợ lý AI TheHos"
+          elevation={8}
+          sx={{
+            position: 'fixed',
+            right: { xs: 16, sm: 24 },
+            bottom: 96,
+            width: { xs: 'calc(100vw - 32px)', sm: 420 },
+            height: { xs: 'calc(100dvh - 120px)', sm: 600 },
+            maxHeight: 'calc(100dvh - 120px)',
+            overflow: 'hidden',
+            borderRadius: 4,
+            zIndex: (t) => t.zIndex.modal,
+            display: 'flex',
+            flexDirection: 'column',
+            transformOrigin: 'bottom right',
+            animation: hoatCanh('phongTo', CHUYEN_DONG.vua),
+          }}
         >
-          <SmartToyRoundedIcon />
+          <KhungChatbot onDong={() => setMo(false)} />
+        </Paper>
+      )}
+      <Tooltip title={mo ? 'Đóng trợ lý' : 'Trợ lý AI tư vấn & đặt khám'}>
+        <Fab
+          onClick={() => setMo((m) => !m)}
+          sx={{
+            position: 'fixed',
+            right: 24,
+            bottom: 24,
+            color: '#fff',
+            background: GRADIENT.dangNhap,
+            animation: hoatCanh('phongTo', CHUYEN_DONG.cham, 600),
+            transition: `transform ${CHUYEN_DONG.vua}ms ${CHUYEN_DONG.ra}, box-shadow ${CHUYEN_DONG.vua}ms ${CHUYEN_DONG.ra}`,
+            [KHI_HOVER]: { '&:hover': { transform: 'scale(1.08)', boxShadow: 8 } },
+          }}
+          aria-label={mo ? 'Đóng trợ lý AI' : 'Mở trợ lý AI'}
+        >
+          {mo ? <CloseRoundedIcon /> : <SmartToyRoundedIcon />}
         </Fab>
       </Tooltip>
-      <Dialog open={mo} onClose={() => setMo(false)} maxWidth="xs" fullWidth>
-        <DialogTitle sx={{ fontWeight: 700 }}>Trợ lý AI TheHos</DialogTitle>
-        <DialogContent>
-          <Typography>
-            Mô tả triệu chứng để được gợi ý chuyên khoa, bác sĩ và khung giờ còn chỗ, rồi đặt khám ngay trong khung chat.
-          </Typography>
-          <Typography color="text.secondary" sx={{ mt: 2 }}>
-            Tính năng đang được xây dựng (FR-BN-17).
-          </Typography>
-        </DialogContent>
-      </Dialog>
     </>
   )
 }

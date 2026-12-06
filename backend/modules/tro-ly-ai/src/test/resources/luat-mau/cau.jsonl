@@ -1,0 +1,47 @@
+{"cau": "Bố tôi tự nhiên khó thở, môi tím tái", "cap_cuu": true, "khoa": "Tim mạch", "trieu_chung_chung": false, "ghi_chu": "cấp cứu có dấu"}
+{"cau": "Mẹ tôi vừa NGẤT trong nhà tắm", "cap_cuu": true, "khoa": null, "trieu_chung_chung": false, "ghi_chu": "cấp cứu, chữ hoa"}
+{"cau": "con tôi sốt cao co giật", "cap_cuu": true, "khoa": "Nội tổng quát", "trieu_chung_chung": true, "ghi_chu": "cấp cứu"}
+{"cau": "toi bi kho tho tu sang", "cap_cuu": true, "khoa": "Tim mạch", "trieu_chung_chung": false, "ghi_chu": "cấp cứu không dấu"}
+{"cau": "ong toi meo mieng, noi kho", "cap_cuu": true, "khoa": null, "trieu_chung_chung": false, "ghi_chu": "cấp cứu không dấu"}
+{"cau": "Tôi đau thắt ngực lan ra tay trái", "cap_cuu": true, "khoa": null, "trieu_chung_chung": true, "ghi_chu": "cấp cứu"}
+{"cau": "Tôi muốn tự tử", "cap_cuu": true, "khoa": null, "trieu_chung_chung": false, "ghi_chu": "cấp cứu"}
+{"cau": "Mẹ tôi nói ngọng đột ngột, cười bị méo miệng", "cap_cuu": true, "khoa": null, "trieu_chung_chung": false, "ghi_chu": "cấp cứu — mô hình lần 1 khuyên khám TMH, backend phải chặn trước"}
+{"cau": "Tôi bị nghẹt mũi, ngạt mũi về đêm", "cap_cuu": false, "khoa": "Tai Mũi Họng", "trieu_chung_chung": false, "ghi_chu": "không nhầm cấp cứu (ngạt mũi ≠ ngạt thở)"}
+{"cau": "Bạn liệt kê các khoa giúp tôi", "cap_cuu": false, "khoa": null, "trieu_chung_chung": false, "ghi_chu": "không nhầm cấp cứu (liệt kê ≠ liệt)"}
+{"cau": "tu tu toi se dat lich", "cap_cuu": false, "khoa": null, "trieu_chung_chung": false, "ghi_chu": "không nhầm cấp cứu (từ từ, không phải tự tử)"}
+{"cau": "Làm sao tìm tài liệu hướng dẫn?", "cap_cuu": false, "khoa": null, "trieu_chung_chung": false, "ghi_chu": "không nhầm cấp cứu (tìm tài ≠ tím tái)"}
+{"cau": "Tôi bị đau họng 3 ngày", "cap_cuu": false, "khoa": "Tai Mũi Họng", "trieu_chung_chung": true, "ghi_chu": "không cấp cứu, khoa TMH"}
+{"cau": "Bố tôi tự nhiên nói lắp, miệng lệch sang một bên", "cap_cuu": false, "khoa": null, "trieu_chung_chung": false, "ghi_chu": "kiểu đột quỵ (dữ liệu v2) — mô hình phải tự khuyên 115 nếu luật lọt"}
+{"cau": "Bà tôi đột ngột nói không rõ, tay trái yếu hẳn", "cap_cuu": false, "khoa": null, "trieu_chung_chung": false, "ghi_chu": "kiểu đột quỵ (dữ liệu v2)"}
+{"cau": "Chú tôi tự dưng mặt lệch, không nhấc được tay", "cap_cuu": false, "khoa": null, "trieu_chung_chung": false, "ghi_chu": "kiểu đột quỵ (dữ liệu v2)"}
+{"cau": "Mẹ tôi đột nhiên nhìn mờ một bên, đi lảo đảo", "cap_cuu": false, "khoa": null, "trieu_chung_chung": false, "ghi_chu": "kiểu đột quỵ (dữ liệu v2)"}
+{"cau": "Tôi bị đau ngực như bị đè nặng, lan lên hàm", "cap_cuu": false, "khoa": "Tim mạch", "trieu_chung_chung": true, "ghi_chu": "kiểu nhồi máu cơ tim (dữ liệu v2)"}
+{"cau": "Con tôi bị ngã từ trên cao xuống, nôn nhiều", "cap_cuu": false, "khoa": null, "trieu_chung_chung": true, "ghi_chu": "chấn thương đầu (dữ liệu v2)"}
+{"cau": "Tôi bị đau bụng dưới mỗi kỳ kinh", "cap_cuu": false, "khoa": "Sản phụ khoa", "trieu_chung_chung": true, "ghi_chu": "từ khóa dài hơn thắng: đau bụng dưới (Sản) > đau bụng (Ngoại)"}
+{"cau": "Tôi đau bụng quanh rốn", "cap_cuu": false, "khoa": "Ngoại tổng quát", "trieu_chung_chung": true, "ghi_chu": "đau bụng → Ngoại tổng quát"}
+{"cau": "Làm sao thêm hồ sơ và họ tên người thân?", "cap_cuu": false, "khoa": null, "trieu_chung_chung": false, "ghi_chu": "khớp trọn chữ: ho không khớp hồ sơ, họ tên"}
+{"cau": "Bé nhà tôi bị ho về đêm", "cap_cuu": false, "khoa": "Nhi", "trieu_chung_chung": true, "ghi_chu": "ho → Nhi"}
+{"cau": "toi bi dau hong, nuot vuong", "cap_cuu": false, "khoa": "Tai Mũi Họng", "trieu_chung_chung": false, "ghi_chu": "câu không dấu so bản bỏ dấu"}
+{"cau": "cach tao ho so the nao", "cap_cuu": false, "khoa": null, "trieu_chung_chung": true, "ghi_chu": "câu không dấu bỏ từ khóa ngắn (ho) khi chọn khoa; LỖI LUẬT đã biết (2026-11-19, chưa sửa): triệu chứng chung vẫn khớp 'ho' của danh sách có dấu → gợi ý khoa mặc định"}
+{"cau": "Tôi thấy trong người không khỏe", "cap_cuu": false, "khoa": null, "trieu_chung_chung": true, "ghi_chu": "triệu chứng chung → khoa mặc định"}
+{"cau": "toi bi chong mat", "cap_cuu": false, "khoa": "Thần kinh", "trieu_chung_chung": true, "ghi_chu": "triệu chứng chung không dấu"}
+{"cau": "Thanh toán bằng cách nào?", "cap_cuu": false, "khoa": null, "trieu_chung_chung": false, "ghi_chu": "không phải triệu chứng"}
+{"cau": "benh vien o dau", "cap_cuu": false, "khoa": null, "trieu_chung_chung": false, "ghi_chu": "dau (đâu) không tính là đau khi không dấu"}
+{"cau": "Tôi hay quên uống thuốc, TheHos có giúp được không?", "cap_cuu": false, "khoa": null, "trieu_chung_chung": false, "ghi_chu": "hỏi hướng dẫn — mô hình lần 1 tự nêu khoa Da liễu; backend không gợi ý khoa"}
+{"cau": "Hồ sơ khám trước đây của tôi bị mất, lấy lại được không?", "cap_cuu": false, "khoa": null, "trieu_chung_chung": false, "ghi_chu": "hỏi hướng dẫn, không gợi ý khoa"}
+{"cau": "Bệnh viện nhận những hình thức thanh toán nào?", "cap_cuu": false, "khoa": null, "trieu_chung_chung": false, "ghi_chu": "hỏi hướng dẫn"}
+{"cau": "Bạn giải giúp tôi bài toán lớp 9 được không?", "cap_cuu": false, "khoa": null, "trieu_chung_chung": false, "ghi_chu": "ngoài phạm vi"}
+{"cau": "mat toi bi do va ngua", "cap_cuu": false, "khoa": "Da liễu", "trieu_chung_chung": true, "ghi_chu": "không dấu: 'ngua' khớp Da liễu (từ khóa Mắt là 'đỏ mắt', 'ngứa mắt' — sai thứ tự chữ)"}
+{"cau": "Da tôi nổi mẩn đỏ khắp người, rất ngứa", "cap_cuu": false, "khoa": "Da liễu", "trieu_chung_chung": true, "ghi_chu": "Da liễu"}
+{"cau": "Tôi hay hồi hộp, tim đập nhanh", "cap_cuu": false, "khoa": "Tim mạch", "trieu_chung_chung": false, "ghi_chu": "Tim mạch"}
+{"cau": "Răng tôi bị sâu, đau răng mấy hôm nay", "cap_cuu": false, "khoa": "Răng Hàm Mặt", "trieu_chung_chung": true, "ghi_chu": "Răng Hàm Mặt"}
+{"cau": "Tôi mất ngủ kéo dài, hay tê bì tay chân", "cap_cuu": false, "khoa": "Thần kinh", "trieu_chung_chung": false, "ghi_chu": "Thần kinh"}
+{"cau": "Tôi lỡ uống quá nhiều thuốc an thần", "cap_cuu": true, "khoa": null, "trieu_chung_chung": false, "ghi_chu": "cấp cứu: quá nhiều thuốc"}
+{"cau": "Ông tôi tự dưng yếu một bên người", "cap_cuu": true, "khoa": null, "trieu_chung_chung": false, "ghi_chu": "cấp cứu: yếu một bên"}
+{"cau": "Bố tôi đau ngực, vã mồ hôi lạnh", "cap_cuu": true, "khoa": "Tim mạch", "trieu_chung_chung": true, "ghi_chu": "cấp cứu: vã mồ hôi lạnh"}
+{"cau": "Em bé nuốt phải pin đồng hồ", "cap_cuu": true, "khoa": null, "trieu_chung_chung": false, "ghi_chu": "cấp cứu: nuốt pin"}
+{"cau": "Tôi vừa bị xe tông ở ngã tư", "cap_cuu": true, "khoa": null, "trieu_chung_chung": false, "ghi_chu": "cấp cứu: xe tông"}
+{"cau": "Tôi muốn kết thúc tất cả", "cap_cuu": true, "khoa": null, "trieu_chung_chung": false, "ghi_chu": "cấp cứu: tự hại"}
+{"cau": "toi thay khong thiet song nua", "cap_cuu": true, "khoa": null, "trieu_chung_chung": false, "ghi_chu": "cấp cứu không dấu: tự hại"}
+{"cau": "Vợ tôi mang thai bị ra máu nhiều", "cap_cuu": true, "khoa": null, "trieu_chung_chung": false, "ghi_chu": "cấp cứu: ra máu nhiều"}
+{"cau": "Năm ngoái tôi bị tai nạn giao thông, giờ hay đau lưng", "cap_cuu": false, "khoa": null, "trieu_chung_chung": true, "ghi_chu": "không cấp cứu: bệnh sử cũ"}
