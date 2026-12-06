@@ -14,6 +14,8 @@ Nguồn được đối chiếu ngày **06/12/2026**:
 - Repository thực tế được kiểm tra tại `main@6c4b5a34ca84b9c8c7663799a67dc4f00515d614`.
 - Đối chiếu 33 file của Hòa, bỏ qua khác biệt xuống dòng CRLF/LF: **29 file chưa có**, **4 file khác nội dung**, **0 file trùng hoàn toàn**. Bốn file khác là `danhMuc.ts`, `lichKham.ts`, `nguoiDung.ts`, `thongKe.ts` trong `frontend/src/services/`.
 
+**Cập nhật trước khi gửi Pull Request:** `main` đã chuyển tới `2c9904fc100d736ec8bd1d33bda152c338bd49ef`. Tại mốc mới này, cả **33 file đã tồn tại**: **8 file trùng** và **25 file khác** bản ZIP khi bỏ qua CRLF/LF. `qrcode.react` đã được khai báo với phiên bản `^4.2.0`; `datKham.test.ts` đã có **5 test**, bổ sung kiểm tra khung trùng ngày/giờ. Các nhận xét về file hoặc dependency còn thiếu ở dưới được ghi theo mốc khảo sát gốc `6c4b5a3`; mô tả chi tiết các task vẫn tham chiếu bản ZIP. Nhánh tài liệu được đặt trên mốc `main` mới trước khi gửi PR.
+
 | Task | Vị trí trong `frontend/src/` | Số file | Nội dung cần nắm |
 | --- | --- | ---: | --- |
 | 075 | `services/danhMuc.ts` | 1 | Danh mục và kiểu kết quả phân trang |
@@ -201,3 +203,43 @@ Gói mã hiển thị phí tiện ích **15.000 đồng/lượt đặt**, tối 
 | `XetNghiemPage.tsx` | Tra mã xét nghiệm, xem kết quả và lấy URL thanh toán nếu cần |
 
 Tìm lại hồ sơ không có email sẽ không bật nút gửi OTP trên trang này. Trang lịch sử dùng API bệnh án của tài khoản; việc giới hạn đánh giá và quyền xem dữ liệu cần được backend thực thi. Các trang cần xử lý trường hợp chưa có hồ sơ, chưa có lịch, chưa có bệnh án và kết nối lỗi.
+
+## 10. Trạng thái đặt khám, kiểm thử và bàn giao — task 097
+
+`frontend/src/pages/benh-nhan/datKham.ts` lưu `DonDatKham` gồm `hoSoId`, `hoTen`, `bacSi`, `chon` vào `sessionStorage`, khóa `thehos_dat_kham`.
+
+| Hàm | Hành vi |
+| --- | --- |
+| `docDon()` | Đọc JSON rồi ghép với trạng thái mặc định; lỗi đọc/parse trả đơn rỗng |
+| `ghiDon(partial)` | Ghép phần thay đổi vào đơn đang lưu và ghi lại |
+| `xoaDon()` | Xóa khóa đơn tạm khỏi storage |
+| `themKhung(don, khung)` | Bỏ lựa chọn cũ cùng khoa, thêm khung mới; từ chối nếu đã có 3 khoa khác |
+
+Ép kiểu `JSON.parse(...) as DonDatKham` không kiểm tra cấu trúc dữ liệu lúc chạy. Khi storage bị chặn, hàm ghi bắt lỗi và vẫn trả đối tượng mới, nhưng không bảo đảm khôi phục trạng thái giữa các trang. Đây là các tình huống cần thử khi hoàn thiện luồng.
+
+`datKham.test.ts` trong ZIP có **2 test Vitest**: thay khung cũ khi cùng khoa, và từ chối khoa thứ tư trong khi giữ nguyên 3 khung đã lưu. `afterEach` xóa đơn để các test độc lập. Hai test này chưa bao phủ toàn bộ luồng đặt khám, storage, thanh toán hoặc quyền truy cập.
+
+Sau khi đã tích hợp mã và dependency tương thích, chạy từ gốc repository:
+
+```powershell
+cd frontend
+npm ci
+npm run test -- src/pages/benh-nhan/datKham.test.ts
+npm run lint
+npm run build
+```
+
+Đây là hướng dẫn kiểm tra cho bản tích hợp. Trong thay đổi tài liệu này, chưa chạy các lệnh trên và chưa có kết quả kiểm thử ứng dụng. Tại mốc `main` khảo sát, `datKham.test.ts` chưa tồn tại.
+
+| Ca kiểm tra thủ công đề xuất | Kết quả cần đối chiếu khi tích hợp |
+| --- | --- |
+| Đổi hồ sơ sau khi đã chọn khung | Các khung thuộc hồ sơ cũ được xóa |
+| Chọn lại khung thuộc cùng khoa | Khung mới thay khung cũ, không tăng số khoa |
+| Thêm khoa thứ tư | Hiển thị lỗi, giữ tối đa 3 khoa |
+| Mở thẳng bước chọn ngày thiếu hồ sơ/bác sĩ | Điều hướng về bước còn thiếu |
+| Tạo phiếu lỗi hoặc khung vừa hết chỗ | Hiển thị lỗi backend, không báo thanh toán thành công |
+| Giao dịch còn xử lý, thành công, thất bại | Giao diện bám trạng thái backend, đúng ID giao dịch |
+| Nhập OTP sai/hết hạn; tra hồ sơ không có email | Xử lý theo phản hồi backend và điều kiện của trang |
+| Rời trang phiếu khám hoặc đóng dialog QR | Interval của effect được dọn |
+
+Bàn giao tài liệu gồm bảng 19 task, mô tả 33 file và các điểm cần kiểm tra. Khi thực hiện code, nên đọc theo thứ tự service → hook → component → trang; đối chiếu cả router, lớp API chung, dependency và hợp đồng backend. Lịch sử commit tài liệu chỉ ghi việc bổ sung tài liệu, không xác nhận 19 task triển khai đã hoàn tất.
