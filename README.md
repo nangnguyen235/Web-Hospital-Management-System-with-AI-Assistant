@@ -53,3 +53,9 @@ Triển khai lên Cloudflare + EC2: GitHub Actions tự chạy khi đẩy nhánh
 | Nguyễn Thị Thu Hoài | DevOps |
 | Đào Xuân Hoà | Backend, nghiệp vụ |
 | Lê Việt Anh | Frontend |
+
+## Tài liệu
+
+- [Hướng dẫn chạy và triển khai](docs/trien-khai.md)
+- [Cách tắt/bật chat tự do AI trên EC2](docs/tat-bat-ai.md)
+- [Tài liệu phần việc của Đào Xuân Hòa](docs/hoa-nhiem-vu.md)
