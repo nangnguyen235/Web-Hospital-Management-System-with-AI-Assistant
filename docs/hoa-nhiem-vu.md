@@ -143,3 +143,19 @@ Năm component nằm trong `frontend/src/components/General/`:
 `BangXetNghiem` gọi `hoSoBenhAnApi.urlKetQua(id)` khi người dùng chọn xem file, rồi mở URL bằng `window.open(..., '_blank', 'noopener')`. Lỗi được hiển thị qua snackbar. Thời hạn và quyền truy cập URL do backend cung cấp; component không tự cấp quyền xem kết quả.
 
 Khi tích hợp cần thử bảng rỗng, giá trị `null`, cột thao tác có/không có, dữ liệu đã xóa và giao diện hẹp. Với file xét nghiệm, kiểm tra cả trường hợp backend từ chối hoặc URL không còn dùng được.
+
+## 7. Bộ chọn và biểu mẫu — task 083, 084
+
+Các file nằm trong `frontend/src/components/General/`.
+
+`ChipDaXoa.tsx` ánh xạ `daXoa` sang nhãn “Đã xóa” hoặc “Hoạt động”, đồng thời đổi màu/kiểu chip. Component chỉ hiển thị trạng thái.
+
+`ChonHoSo.tsx` tải hồ sơ của tài khoản bằng `nguoiDungApi.hoSo()`. Nếu ID đã nhớ còn trong danh sách thì chọn lại; nếu không thì chọn hồ sơ đầu tiên, hoặc trả `null` khi trống. Người dùng đổi hồ sơ sẽ lưu ID vào `sessionStorage` với khóa `thehos_ho_so_dang_chon` và gọi `onChon`.
+
+`ChonPhong.tsx` tải phòng theo `loai`. Với `PHONG_KHAM`, component tải thêm các phòng được phân công hôm nay và xếp thành nhóm riêng. ID phòng được nhớ bằng `localStorage` với khóa `thehos_phong_lam_viec_<loai>`. Nó ưu tiên ID đã nhớ hợp lệ, sau đó phòng được phân công; vẫn cho chọn phòng khác trong danh sách trả về. Vì vậy bộ chọn này không phải cơ chế kiểm soát quyền truy cập nghiệp vụ.
+
+`DanhSachBacSi.tsx` dùng lại ở tìm bác sĩ công khai và bước chọn bác sĩ. Bộ lọc gồm từ khóa tên, khoa và học hàm; mỗi trang **9** bác sĩ. Đổi bộ lọc đưa về trang 1. `onChon` trả đối tượng bác sĩ cho trang cha, còn `nutChon` cho phép đổi nhãn nút.
+
+`DialogHoSo.tsx` hỗ trợ thêm/sửa hồ sơ. Họ tên, ngày sinh và giới tính là ba trường được kiểm tra bắt buộc trước khi gọi `onLuu`. Danh mục dân tộc tải qua service; các trường tùy chọn được khởi tạo từ hồ sơ hiện có. Component con có `key` thay đổi theo trạng thái mở và ID để khởi tạo lại form khi mở hồ sơ khác.
+
+Điểm kiểm tra: ID đã lưu không còn tồn tại, tài khoản không có hồ sơ, storage bị chặn, API trả lỗi, đổi hồ sơ đang sửa và gửi biểu mẫu thiếu trường bắt buộc.
