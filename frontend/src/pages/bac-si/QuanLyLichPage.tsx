@@ -15,9 +15,10 @@ import DialogForm from '../../components/General/DialogForm'
 import PageHeader from '../../components/General/PageHeader'
 import { layThongBaoLoi } from '../../services/api'
 import { danhMucApi, type DichVu, type Phong } from '../../services/danhMuc'
-import { congNgay, hienNgay, lichKhamApi, ngayISO, type Lich } from '../../services/lichKham'
+import { lichKhamApi, type Lich } from '../../services/lichKham'
 import { nguoiDungApi, TEN_HOC_HAM, type NhanVienGon } from '../../services/nguoiDung'
 import { GRADIENT } from '../../theme'
+import { ngayISO, congNgay, hienNgay } from '../../utils/dinhDang'
 
 interface FormTao {
   bacSiId: number | ''

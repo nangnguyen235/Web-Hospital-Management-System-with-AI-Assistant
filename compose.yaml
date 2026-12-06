@@ -1,7 +1,7 @@
 # HIS — 4 container: nginx, backend, mysql + ai-model của giai đoạn AI (4-docker-compose/docker-compose.md).
 # Trên EC2: docker compose pull && docker compose up -d --remove-orphans
 # Máy dev: docker compose up -d --build (tự nạp thêm compose.override.yaml)
-# Nạp/đổi mô hình chatbot vào ai-model: bash scripts/nap-mo-hinh.sh (ai/chatbot/ — train trên Kaggle)
+# Nạp/đổi mô hình trợ lý vào ai-model: bash scripts/nap-mo-hinh.sh (train trên Kaggle bằng ai/huan-luyen/)
 name: his
 
 services:
@@ -57,13 +57,10 @@ services:
       SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
       SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
       SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
-      # AI 1 – Chatbot: ai-model lỗi/chưa nạp mô hình thì backend vẫn chạy (dự phòng Gemini hoặc câu trả lời cố định)
-      HIS_AI_MODEL_URL: ${HIS_AI_MODEL_URL:-http://ai-model:11434/v1}
-      HIS_AI_MODEL_CHAT: ${HIS_AI_MODEL_CHAT:-thehos-chatbot}
-      HIS_AI_CHATBOT_DU_PHONG_GEMINI: ${HIS_AI_CHATBOT_DU_PHONG_GEMINI:-true}
+      # Trợ lý AI (BR-23): ai-model lỗi/chưa nạp mô hình thì backend vẫn chạy (chế độ luật). Không có bí mật nào cho AI.
+      HIS_AI_MODEL_URL: ${HIS_AI_MODEL_URL:-http://ai-model:8000}
+      HIS_AI_CHAT_TU_DO: ${HIS_AI_CHAT_TU_DO:-true}
       HIS_AI_KHOA_MAC_DINH: ${HIS_AI_KHOA_MAC_DINH:-Nội tổng quát}
-      HIS_GEMINI_API_KEY: ${HIS_GEMINI_API_KEY:-}
-      HIS_GEMINI_MODEL: ${HIS_GEMINI_MODEL:-gemini-2.5-flash}
     depends_on:
       mysql:
         condition: service_healthy
@@ -75,7 +72,7 @@ services:
       start_period: 90s      # JVM + Flyway khởi động mất khoảng 60 s trên EC2 (2 vCPU)
     mem_limit: 1g
     restart: unless-stopped
-    networks: [his-net]
+    networks: [his-net, ai-net]
 
   mysql:
     image: mysql:8.0
@@ -103,31 +100,37 @@ services:
     restart: unless-stopped
     networks: [his-net]
 
-  # Chatbot tự fine-tune (Qwen2.5-1.5B, GGUF Q4 ~1 GB, chạy ~1,2 GB RAM) — chỉ trong mạng nội bộ, KHÔNG mở cổng ra ngoài.
-  # mem_limit: thiếu RAM thì chỉ container này bị dừng, backend vẫn chạy (docker-compose.md mục 2).
+  # Trợ lý AI (docker-compose.md mục 1): dịch vụ Python tự viết — LLM GGUF chạy CPU (llama.cpp) + tìm tài liệu (FAISS + e5).
+  # Giới hạn quyền: chỉ mạng ai-net (internal: không ra Internet, không thấy mysql); chỉ đọc mô hình + tài liệu; user thường.
   ai-model:
-    image: ollama/ollama:0.40.14
+    image: ghcr.io/nangnguyen235/his-ai-model:latest
     environment:
       TZ: Asia/Ho_Chi_Minh
-      OLLAMA_NUM_PARALLEL: "1"           # EC2 t3.medium chỉ 2 vCPU: trả lời lần lượt từng câu
-      OLLAMA_MAX_LOADED_MODELS: "1"
-      OLLAMA_KEEP_ALIVE: "30m"           # giữ mô hình trong RAM 30 phút sau câu cuối, tránh nạp lại mỗi câu
+      HIS_AI_MO_HINH: /mo-hinh/${HIS_AI_TEP_MO_HINH:-thehos-agent-q4_k_m.gguf}
+      HIS_AI_EMBEDDING: /mo-hinh/e5-small
+      HIS_AI_KIEN_THUC: /kien-thuc
+      HIS_AI_N_CTX: ${HIS_AI_N_CTX:-4096}
+      HIS_AI_LUONG: ${HIS_AI_LUONG:-2}       # EC2 t3.medium 2 vCPU
     volumes:
-      - ollama_data:/root/.ollama        # mô hình đã nạp (ollama create)
-      - ./mo-hinh:/mo-hinh:ro            # .gguf + Modelfile tải từ Kaggle/R2 (scripts/nap-mo-hinh.sh)
+      - ./mo-hinh:/mo-hinh:ro                # GGUF + e5-small (scripts/nap-mo-hinh.sh)
+      - ./ai/kien-thuc:/kien-thuc:ro         # tài liệu RAG — sửa tài liệu chỉ cần restart, không build lại image
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
     healthcheck:
-      test: ["CMD", "ollama", "list"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 20s
-    mem_limit: 2g                        # EC2 t3.medium 4 GiB — docker-compose.md mục 2
+      start_period: 120s                     # nạp mô hình + dựng chỉ mục FAISS
+    mem_limit: 2g                            # EC2 t3.medium 4 GiB — docker-compose.md mục 2
     restart: unless-stopped
-    networks: [his-net]
+    networks: [ai-net]
 
 volumes:
   mysql_data:
-  ollama_data:
 
 networks:
   his-net:
+  ai-net:
+    internal: true                           # backend ↔ ai-model, không route ra Internet

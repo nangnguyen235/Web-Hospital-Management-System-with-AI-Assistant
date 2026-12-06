@@ -18,9 +18,9 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import DialogOtp from '../../components/General/DialogOtp'
 import { layThongBaoLoi } from '../../services/api'
-import { hienNgay } from '../../services/lichKham'
 import { nguoiDungApi, TEN_GIOI_TINH, type GioiTinh, type HoSoTimLai } from '../../services/nguoiDung'
 import { MAU } from '../../theme'
+import { hienNgay } from '../../utils/dinhDang'
 
 /** FR-BN-06, BR-03: tìm theo mã bệnh nhân hoặc họ tên + năm sinh + giới tính → OTP email của hồ sơ → gắn vào tài khoản. */
 export default function TimLaiHoSoPage() {

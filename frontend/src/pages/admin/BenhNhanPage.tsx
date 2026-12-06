@@ -17,9 +17,9 @@ import { useDanhSachPhanTrang } from '../../hooks/useDanhSachPhanTrang'
 import PageHeader from '../../components/General/PageHeader'
 import { layThongBaoLoi } from '../../services/api'
 import { TEN_TRANG_THAI_BENH_AN, type TrangThaiBenhAn } from '../../services/hoSoBenhAn'
-import { hienNgay } from '../../services/lichKham'
 import { nguoiDungApi, TEN_GIOI_TINH, type BenhNhanAdmin, type HoSo } from '../../services/nguoiDung'
 import { thongKeApi, type LichSuKhamAdmin } from '../../services/thongKe'
+import { hienNgay } from '../../utils/dinhDang'
 
 interface ChiTiet {
   benhNhan: BenhNhanAdmin

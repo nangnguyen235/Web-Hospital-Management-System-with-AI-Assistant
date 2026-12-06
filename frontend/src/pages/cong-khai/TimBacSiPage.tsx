@@ -4,7 +4,7 @@ import Typography from '@mui/material/Typography'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import DanhSachBacSi from '../../components/General/DanhSachBacSi'
 import { MAU } from '../../theme'
-import { ghiDon } from '../benh-nhan/datKham'
+import { ghiDon, type TiepTucDatKham } from '../benh-nhan/datKham'
 
 /** FR-BN-07: tìm bác sĩ công khai; bấm Đặt khám thì vào luồng đặt khám với bác sĩ đã chọn. `?khoaId=` lọc sẵn khoa (chatbot). */
 export default function TimBacSiPage() {
@@ -21,8 +21,8 @@ export default function TimBacSiPage() {
           key={khoaId ?? 'tat-ca'}
           khoaIdBanDau={khoaId}
           onChon={(b) => {
-            ghiDon({ bacSi: b })
-            navigate('/dat-kham/chon-ho-so')
+            ghiDon({ bacSi: b, kenhDat: 'WEB' })
+            navigate('/dat-kham/chon-ho-so', { state: { daChonBacSi: true } satisfies TiepTucDatKham })
           }}
         />
       </Container>

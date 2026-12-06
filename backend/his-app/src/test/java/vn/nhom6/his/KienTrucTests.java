@@ -1,5 +1,7 @@
 package vn.nhom6.his;
 
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideOutsideOfPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
@@ -29,7 +31,7 @@ import vn.nhom6.his.shared.kernel.CongKhai;
 /**
  * ArchUnit — 5 luật tầng và tham chiếu chéo module (modular-monolith.md mục 2.2) + luật phân quyền endpoint.
  * Mẫu {@code vn.nhom6.his..services..} (không phải {@code *.services..}) để luật áp cả package con theo tính năng,
- * vd {@code trolyai.chatbot.services}, {@code trolyai.chung.services} (tong-quan-du-an.md mục 7).
+ * vd {@code trolyai.agent.services}, {@code trolyai.chung.services} (tong-quan-du-an.md mục 7).
  */
 class KienTrucTests {
 
@@ -90,7 +92,10 @@ class KienTrucTests {
                 .check(lop);
     }
 
-    /** Luật 5: shared không dùng module nào; kernel không dùng Spring, AWS SDK, mail. */
+    /**
+     * Luật 5: shared không dùng module nào; kernel không dùng Spring, AWS SDK, mail — trừ kiểu dữ liệu phân trang
+     * {@code org.springframework.data.domain} (Page, Pageable, Sort) cho PhanTrang/PageResponse (người dùng chốt 2026-11-19).
+     */
     @Test
     void sharedDocLap() {
         String[] cam = MODULE.stream().map(b -> "vn.nhom6.his." + b + "..").toArray(String[]::new);
@@ -98,7 +103,21 @@ class KienTrucTests {
                 .should().dependOnClassesThat().resideInAnyPackage(cam)
                 .check(lop);
         noClasses().that().resideInAPackage("vn.nhom6.his.shared.kernel..")
-                .should().dependOnClassesThat().resideInAnyPackage("org.springframework..", "software.amazon..", "jakarta.mail..")
+                .should().dependOnClassesThat(resideInAnyPackage("org.springframework..", "software.amazon..", "jakarta.mail..")
+                        .and(resideOutsideOfPackage("org.springframework.data.domain..")))
+                .check(lop);
+    }
+
+    /**
+     * Giới hạn quyền của trợ lý AI trên CSDL (BR-23, tong-quan-du-an.md mục 7): công cụ của agent chỉ đọc nghiệp vụ qua
+     * {@code *-contracts} — không dùng repository, entity, JPA, JDBC, kể cả của chính module TroLyAi.
+     */
+    @Test
+    void congCuTroLyKhongChamCsdl() {
+        noClasses().that().resideInAPackage("vn.nhom6.his.trolyai.agent.congcu..")
+                .should().dependOnClassesThat().resideInAnyPackage("vn.nhom6.his..repository..", "vn.nhom6.his..entity..",
+                        "jakarta.persistence..", "org.springframework.data.jpa..", "org.springframework.jdbc..", "java.sql..",
+                        "javax.sql..")
                 .check(lop);
     }
 

@@ -6,113 +6,39 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import vn.nhom6.his.shared.kernel.IEmailService;
-import vn.nhom6.his.shared.kernel.IStorageService;
 
 /**
  * Tải ảnh đại diện lên R2 (cloudflare-r2.md mục 2, 3; NFR-04): kiểm định dạng, kích thước, quyền, lưu object key,
  * trả Presigned URL, xóa ảnh cũ. R2 được giả lập — không gọi mạng. File kết quả xét nghiệm kiểm trong HanhTrinhKhamTests.
  */
-@SpringBootTest(properties = {
-        "his.jwt.key=khoa-test-chi-dung-trong-test-tich-hop-0123456789",
-        "his.seed.admin.email=admin@thehos.test",
-        "his.seed.admin.so-dien-thoai=0900000000",
-        "his.seed.admin.mat-khau=MatKhauTest@123",
-})
-@AutoConfigureMockMvc
-@Import(TestcontainersConfig.class)
-class LuuTruTepTests {
+class LuuTruTepTests extends TichHopCoSo {
 
     private static final AtomicInteger SO = new AtomicInteger(900);
-    private static final String R2 = "https://r2.test/";
-
-    @Autowired
-    MockMvc mvc;
-
-    @MockitoBean
-    IEmailService email;
-
-    @MockitoBean
-    IStorageService storage;
-
-    @BeforeEach
-    void r2GiaLap() {
-        when(storage.presignedUrl(anyString())).thenAnswer(i -> R2 + i.getArgument(0));
-    }
 
     // ---------- tiện ích ----------
-    private ResultActions postJson(String url, String token, String body) throws Exception {
-        var req = post(url).contentType(MediaType.APPLICATION_JSON).content(body);
-        if (token != null) {
-            req.header("Authorization", "Bearer " + token);
-        }
-        return mvc.perform(req);
-    }
-
-    private static String token(ResultActions r) throws Exception {
-        return JsonPath.read(r.andReturn().getResponse().getContentAsString(), "$.accessToken");
-    }
-
-    private String admin() throws Exception {
-        return token(postJson("/api/nguoi-dung/dang-nhap", null,
-                "{\"tenDangNhap\":\"admin@thehos.test\",\"matKhau\":\"MatKhauTest@123\"}").andExpect(status().isOk()));
-    }
-
-    private String otpCuoi(String den) {
-        ArgumentCaptor<String> noiDung = ArgumentCaptor.forClass(String.class);
-        verify(email, atLeastOnce()).gui(eq(den), anyString(), noiDung.capture());
-        Matcher m = Pattern.compile(">(\\d{6})<").matcher(noiDung.getValue());
-        assertThat(m.find()).isTrue();
-        return m.group(1);
-    }
-
     /** Đăng ký một bệnh nhân mới, trả token. */
     private String dangKy() throws Exception {
         int n = SO.incrementAndGet();
-        String mail = "anh" + n + "@thehos.test";
-        String sdt = "094" + String.format("%07d", n);
-        postJson("/api/nguoi-dung/dang-ky/gui-otp", null, "{\"email\":\"" + mail + "\",\"soDienThoai\":\"" + sdt + "\"}")
-                .andExpect(status().isNoContent());
-        return token(postJson("/api/nguoi-dung/dang-ky", null, """
-                {"email":"%s","soDienThoai":"%s","hoTen":"Bệnh Nhân Ảnh","matKhau":"matkhau1","otp":"%s"}
-                """.formatted(mail, sdt, otpCuoi(mail))).andExpect(status().isOk()));
+        return dangKy("anh" + n + "@thehos.test", "094" + String.format("%07d", n), "Bệnh Nhân Ảnh");
     }
 
     private ResultActions guiAnh(String url, String token, String ten, String mime, int kichThuoc) throws Exception {
         var file = new MockMultipartFile("file", ten, mime, new byte[kichThuoc]);
         return mvc.perform(multipart(HttpMethod.PUT, url).file(file).header("Authorization", "Bearer " + token));
-    }
-
-    private static String noiDung(ResultActions r) throws Exception {
-        return r.andReturn().getResponse().getContentAsString();
     }
 
     // ---------- ảnh đại diện tài khoản ----------

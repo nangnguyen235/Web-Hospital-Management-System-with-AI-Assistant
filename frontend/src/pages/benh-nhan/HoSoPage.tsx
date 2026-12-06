@@ -8,24 +8,32 @@ import Grid from '@mui/material/Grid'
 import Typography from '@mui/material/Typography'
 import { useSnackbar } from 'notistack'
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import DialogConfirm from '../../components/General/DialogConfirm'
 import DialogHoSo from '../../components/General/DialogHoSo'
 import Loading from '../../components/General/Loading'
 import { layThongBaoLoi } from '../../services/api'
-import { hienNgay } from '../../services/lichKham'
-import { nguoiDungApi, TEN_GIOI_TINH, type HoSo, type LuuHoSo } from '../../services/nguoiDung'
+import { nguoiDungApi, TEN_GIOI_TINH, type HoSo, type LuuHoSo, type ThongTinTaiKhoan } from '../../services/nguoiDung'
 import { GRADIENT } from '../../theme'
 import { ghiDon } from './datKham'
+import { hienNgay } from '../../utils/dinhDang'
 
 const TOI_DA = 10
 
-/** FR-BN-05, BR-03: tối đa 10 hồ sơ; thêm, sửa, xóa mềm; đặt khám nhanh cho từng hồ sơ. */
+/**
+ * FR-BN-05, BR-03: tối đa 10 hồ sơ; thêm, sửa, xóa mềm; đặt khám nhanh cho từng hồ sơ.
+ * Tài khoản chưa có hồ sơ của chính mình → form thêm điền sẵn họ tên, SĐT, email lúc đăng ký và tự mở khi chưa có hồ sơ nào.
+ * `?them=1` mở form thêm; `?tu=dat-kham` lưu xong quay lại luồng đặt khám với hồ sơ vừa tạo.
+ */
 export default function HoSoPage() {
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const tuDatKham = params.get('tu') === 'dat-kham'
   const { enqueueSnackbar } = useSnackbar()
   const [ds, setDs] = useState<HoSo[] | null>(null)
-  const [form, setForm] = useState<{ hoSo: HoSo | null } | null>(null)
+  const [toi, setToi] = useState<ThongTinTaiKhoan | null | undefined>(undefined) // undefined = đang tải
+  const [formChon, setForm] = useState<{ hoSo: HoSo | null } | null>(null)
+  const [boTuMo, setBoTuMo] = useState(false) // đã đóng/lưu form tự mở → không mở lại
   const [dangGui, setDangGui] = useState(false)
   const [xoa, setXoa] = useState<HoSo | null>(null)
 
@@ -33,15 +41,38 @@ export default function HoSoPage() {
     nguoiDungApi.hoSo().then(setDs).catch((e) => enqueueSnackbar(layThongBaoLoi(e), { variant: 'error' }))
   }, [enqueueSnackbar])
   useEffect(tai, [tai])
+  useEffect(() => {
+    nguoiDungApi.toi().then(setToi).catch(() => setToi(null))
+  }, [])
+
+  // chưa có hồ sơ nào (vừa đăng ký) hoặc được gọi với ?them=1 → mở sẵn form thêm (đợi tải xong tài khoản để điền sẵn)
+  const tuMo = !boTuMo && ds != null && toi !== undefined && ds.length < TOI_DA && (ds.length === 0 || params.get('them') === '1')
+  const form = formChon ?? (tuMo ? { hoSo: null } : null)
+  const dongForm = () => {
+    setForm(null)
+    setBoTuMo(true)
+  }
+
+  // chưa có hồ sơ mang tên chủ tài khoản → điền sẵn thông tin đăng ký (hồ sơ người thân thì để trống)
+  const coHoSoCuaToi = Boolean(toi && ds?.some((h) => h.hoTen.trim().toLowerCase() === toi.hoTen.trim().toLowerCase()))
+  const macDinh = toi && !coHoSoCuaToi ? { hoTen: toi.hoTen, soDienThoai: toi.soDienThoai ?? '', email: toi.email ?? '' } : undefined
 
   const luu = async (g: LuuHoSo) => {
     if (!form) return
     setDangGui(true)
     try {
       if (form.hoSo) await nguoiDungApi.suaHoSo(form.hoSo.id, g)
-      else await nguoiDungApi.taoHoSo(g)
+      else {
+        const moi = await nguoiDungApi.taoHoSo(g)
+        if (tuDatKham) {
+          ghiDon({ hoSoId: moi.id, hoTen: moi.hoTen, chon: [] })
+          enqueueSnackbar('Đã tạo hồ sơ, tiếp tục đặt khám', { variant: 'success' })
+          navigate('/dat-kham/chon-bac-si')
+          return
+        }
+      }
       enqueueSnackbar('Đã lưu hồ sơ', { variant: 'success' })
-      setForm(null)
+      dongForm()
       tai()
     } catch (e) {
       enqueueSnackbar(layThongBaoLoi(e), { variant: 'error' })
@@ -118,7 +149,7 @@ export default function HoSoPage() {
           ))}
         </Grid>
       )}
-      <DialogHoSo mo={Boolean(form)} hoSo={form?.hoSo ?? null} dangGui={dangGui} onDong={() => setForm(null)} onLuu={luu} />
+      <DialogHoSo mo={Boolean(form)} hoSo={form?.hoSo ?? null} macDinh={macDinh} dangGui={dangGui} onDong={dongForm} onLuu={luu} />
       <DialogConfirm
         mo={Boolean(xoa)}
         tieuDe="Xóa hồ sơ"

@@ -10,18 +10,20 @@ import Tabs from '@mui/material/Tabs'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useSnackbar } from 'notistack'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import BangHoSo from '../../components/General/BangHoSo'
 import BangXetNghiem from '../../components/General/BangXetNghiem'
 import ChonPhong from '../../components/General/ChonPhong'
 import DialogHoSo from '../../components/General/DialogHoSo'
+import FormTraBenhNhan from '../../components/General/FormTraBenhNhan'
 import PageHeader from '../../components/General/PageHeader'
 import QrThanhToan from '../../components/General/QrThanhToan'
+import { useLichHomNayCuaPhong } from '../../hooks/useLichHomNayCuaPhong'
 import { layThongBaoLoi } from '../../services/api'
-import { dinhDangTien, type Phong } from '../../services/danhMuc'
 import { hoSoBenhAnApi, type XetNghiem } from '../../services/hoSoBenhAn'
-import { lichKhamApi, TEN_BUOI, type KetQuaQuay, type Lich } from '../../services/lichKham'
+import { lichKhamApi, TEN_BUOI, type KetQuaQuay } from '../../services/lichKham'
 import { nguoiDungApi, type HoSo, type LuuHoSo } from '../../services/nguoiDung'
+import { dinhDangTien } from '../../utils/dinhDang'
 
 interface Qr {
   url: string | null
@@ -36,41 +38,16 @@ interface Qr {
 export default function QuayPage() {
   const { enqueueSnackbar } = useSnackbar()
   const [tab, setTab] = useState(0)
-  const [traTen, setTraTen] = useState('')
-  const [traCccd, setTraCccd] = useState('')
   const [hoSoTra, setHoSoTra] = useState<HoSo[] | null>(null)
   const [hoSo, setHoSo] = useState<HoSo | null>(null)
   const [moTao, setMoTao] = useState(false)
-  const [phong, setPhong] = useState<Phong | null>(null)
-  const [lich, setLich] = useState<Lich[]>([])
-  const [lichId, setLichId] = useState<number | ''>('')
+  const { chonPhong, lich, lichId, setLichId } = useLichHomNayCuaPhong()
   const [phieu, setPhieu] = useState<KetQuaQuay | null>(null)
   const [qr, setQr] = useState<Qr | null>(null)
   const [maXn, setMaXn] = useState('')
   const [xn, setXn] = useState<XetNghiem | null>(null)
 
   const loi = (e: unknown) => enqueueSnackbar(layThongBaoLoi(e), { variant: 'error' })
-
-  useEffect(() => {
-    if (!phong) return
-    lichKhamApi
-      .lichHomNayCuaPhong(phong.id)
-      .then((d) => {
-        setLich(d)
-        setLichId(d[0]?.id ?? '')
-      })
-      .catch(() => setLich([]))
-  }, [phong])
-
-  const tra = async (e: FormEvent) => {
-    e.preventDefault()
-    if (!traTen.trim() && !traCccd.trim()) return
-    try {
-      setHoSoTra(await nguoiDungApi.traHoSo(traTen.trim(), traCccd.trim()))
-    } catch (err) {
-      loi(err)
-    }
-  }
 
   const taoHoSo = async (g: LuuHoSo) => {
     try {
@@ -143,16 +120,14 @@ export default function QuayPage() {
               </Alert>
             ) : (
               <>
-                <Box component="form" onSubmit={tra}>
-                  <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mb: 2 }}>
-                    <TextField fullWidth label="Họ tên" value={traTen} onChange={(e) => setTraTen(e.target.value)} />
-                    <TextField fullWidth label="Số CCCD" value={traCccd} onChange={(e) => setTraCccd(e.target.value)} />
-                    <Button type="submit" variant="outlined">Tìm</Button>
+                <FormTraBenhNhan
+                  onTimThay={setHoSoTra}
+                  nutPhu={
                     <Button startIcon={<AddRoundedIcon />} variant="contained" onClick={() => setMoTao(true)} sx={{ whiteSpace: 'nowrap' }}>
                       Hồ sơ mới
                     </Button>
-                  </Stack>
-                </Box>
+                  }
+                />
                 {hoSoTra && (
                   <BangHoSo
                     hoSo={hoSoTra}
@@ -169,14 +144,7 @@ export default function QuayPage() {
           <Paper elevation={2} sx={{ p: 2.5 }}>
             <Typography sx={{ fontWeight: 700, mb: 2 }}>2. Lịch khám hôm nay</Typography>
             <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-              <ChonPhong
-                loai="PHONG_KHAM"
-                onChon={(p) => {
-                  setPhong(p)
-                  setLich([])
-                  setLichId('')
-                }}
-              />
+              <ChonPhong loai="PHONG_KHAM" onChon={chonPhong} />
               <TextField select label="Lịch" value={lichId} onChange={(e) => setLichId(Number(e.target.value))} sx={{ minWidth: 320 }} disabled={lich.length === 0}>
                 {lich.map((l) => (
                   <MenuItem key={l.id} value={l.id}>

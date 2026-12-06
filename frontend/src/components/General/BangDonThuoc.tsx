@@ -5,8 +5,9 @@ import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'
-import { dinhDangTien, TEN_DON_VI, type DonViThuoc } from '../../services/danhMuc'
+import { TEN_DON_VI, type DonViThuoc } from '../../services/danhMuc'
 import type { DonThuoc, DongThuoc } from '../../services/hoSoBenhAn'
+import { dinhDangTien } from '../../utils/dinhDang'
 
 const cachDung = (d: DongThuoc) =>
   [d.sang && 'sáng', d.trua && 'trưa', d.chieu && 'chiều', d.toi && 'tối'].filter(Boolean).join(', ')

@@ -11,9 +11,9 @@ import BangLich from '../../components/General/BangLich'
 import Loading from '../../components/General/Loading'
 import PageHeader from '../../components/General/PageHeader'
 import { layThongBaoLoi } from '../../services/api'
-import { lichKhamApi, TEN_BUOI, tenThu, type LichDieuDuong, type PhongHomNay } from '../../services/lichKham'
+import { CAC_THU, lichKhamApi, TEN_BUOI, tenThu, type LichDieuDuong, type PhongHomNay } from '../../services/lichKham'
 
-const THU = [1, 2, 3, 4, 5, 6, 7]
+
 
 /** FR-DD-02, BR-08: lịch phân công theo thứ + buổi và lịch khám hôm nay của các phòng được phân công. */
 export default function LichTrucDieuDuongPage() {
@@ -42,7 +42,7 @@ export default function LichTrucDieuDuongPage() {
             <TableHead>
               <TableRow>
                 <TableCell>Buổi</TableCell>
-                {THU.map((t) => (
+                {CAC_THU.map((t) => (
                   <TableCell key={t}>{tenThu(t)}</TableCell>
                 ))}
               </TableRow>
@@ -51,7 +51,7 @@ export default function LichTrucDieuDuongPage() {
               {(['SANG', 'CHIEU'] as const).map((b) => (
                 <TableRow key={b}>
                   <TableCell sx={{ fontWeight: 600 }}>{TEN_BUOI[b]}</TableCell>
-                  {THU.map((t) => (
+                  {CAC_THU.map((t) => (
                     <TableCell key={t}>{o(t, b)}</TableCell>
                   ))}
                 </TableRow>

@@ -5,7 +5,8 @@ import { useEffect, useState } from 'react'
 import BangLich from '../../components/General/BangLich'
 import PageHeader from '../../components/General/PageHeader'
 import { layThongBaoLoi } from '../../services/api'
-import { congNgay, lichKhamApi, ngayISO, type Lich } from '../../services/lichKham'
+import { lichKhamApi, type Lich } from '../../services/lichKham'
+import { ngayISO, congNgay } from '../../utils/dinhDang'
 
 /** FR-BS-02: thời khóa biểu của bác sĩ theo khoảng ngày (mặc định 4 tuần tới). */
 export default function LichTrucBacSiPage() {

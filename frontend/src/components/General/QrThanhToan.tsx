@@ -10,8 +10,8 @@ import Link from '@mui/material/Link'
 import Typography from '@mui/material/Typography'
 import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useState } from 'react'
-import { dinhDangTien } from '../../services/danhMuc'
 import { vienPhiApi, type TrangThaiGiaoDich } from '../../services/vienPhi'
+import { dinhDangTien } from '../../utils/dinhDang'
 
 interface Props {
   mo: boolean

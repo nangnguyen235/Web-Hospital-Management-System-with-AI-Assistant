@@ -10,39 +10,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
 
 /**
  * Test tích hợp với MySQL thật (Testcontainers): Flyway tạo đủ bảng, Hibernate validate khớp entity, seed Admin,
  * hợp đồng API giữ đúng như bản trước (JSON, ProblemDetail, 401/403/204, claim JWT).
  */
-@SpringBootTest(properties = {
-        "his.jwt.key=khoa-test-chi-dung-trong-test-tich-hop-0123456789",
-        "his.seed.admin.email=admin@thehos.test",
-        "his.seed.admin.so-dien-thoai=0900000000",
-        "his.seed.admin.mat-khau=MatKhauTest@123",
-})
-@AutoConfigureMockMvc
-@Import(TestcontainersConfig.class)
-class TichHopTests {
-
-    @Autowired
-    MockMvc mvc;
-
-    private String dangNhapAdmin() throws Exception {
-        String body = mvc.perform(post("/api/nguoi-dung/dang-nhap").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"tenDangNhap\":\"admin@thehos.test\",\"matKhau\":\"MatKhauTest@123\"}"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.vaiTro").value("QUAN_TRI"))
-                .andExpect(jsonPath("$.hetHan").isString())
-                .andReturn().getResponse().getContentAsString();
-        return JsonPath.read(body, "$.accessToken");
-    }
+class TichHopTests extends TichHopCoSo {
 
     @Test
     void healthVaDanTocSeed() throws Exception {
@@ -64,7 +38,7 @@ class TichHopTests {
 
     @Test
     void validationTraErrorsTheoTruong() throws Exception {
-        String token = dangNhapAdmin();
+        String token = admin();
         mvc.perform(post("/api/danh-muc/khoa").header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"tenKhoa\":\"\"}"))
                 .andExpect(status().isBadRequest())
@@ -74,7 +48,7 @@ class TichHopTests {
 
     @Test
     void crudKhoaTheoHopDongCu() throws Exception {
-        String token = dangNhapAdmin();
+        String token = admin();
         String auth = "Bearer " + token;
 
         String tao = mvc.perform(post("/api/danh-muc/khoa").header("Authorization", auth)
@@ -136,7 +110,7 @@ class TichHopTests {
 
     @Test
     void toiTraThongTinTuJwt() throws Exception {
-        String token = dangNhapAdmin();
+        String token = admin();
         mvc.perform(get("/api/nguoi-dung/toi").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.vaiTro").value("QUAN_TRI"))

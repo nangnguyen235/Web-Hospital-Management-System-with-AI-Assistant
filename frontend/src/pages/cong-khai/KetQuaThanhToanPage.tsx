@@ -10,10 +10,10 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import Loading from '../../components/General/Loading'
 import { layThongBaoLoi } from '../../services/api'
-import { dinhDangTien } from '../../services/danhMuc'
-import { hienNgay, lichKhamApi, TEN_BUOI, type Phieu } from '../../services/lichKham'
+import { lichKhamApi, TEN_BUOI, type Phieu } from '../../services/lichKham'
 import { vienPhiApi, type KetQuaThanhToan } from '../../services/vienPhi'
 import { MAU } from '../../theme'
+import { dinhDangTien, hienNgay } from '../../utils/dinhDang'
 
 /** FR-HT-02: VNPAY trả về (return URL) → backend kiểm chữ ký, dùng chung hàm idempotent với IPN. */
 export default function KetQuaThanhToanPage() {

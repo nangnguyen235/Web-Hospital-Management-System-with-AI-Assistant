@@ -10,17 +10,15 @@ import { useEffect, useState } from 'react'
 import ChonHoSo from '../../components/General/ChonHoSo'
 import Loading from '../../components/General/Loading'
 import { layThongBaoLoi } from '../../services/api'
-import { dinhDangTien } from '../../services/danhMuc'
 import {
-  hienNgay,
   lichKhamApi,
   MAU_TRANG_THAI_PHIEU,
-  ngayISO,
   TEN_BUOI,
   TEN_TRANG_THAI_PHIEU,
   type Phieu,
 } from '../../services/lichKham'
 import type { HoSo } from '../../services/nguoiDung'
+import { dinhDangTien, ngayISO, hienNgay } from '../../utils/dinhDang'
 
 /** FR-BN-09, FR-BN-10, BR-15: phiếu theo hồ sơ; phiếu hôm nay hiện số đang gọi (cập nhật 5 giây) và còn bao nhiêu số. */
 export default function PhieuKhamPage() {

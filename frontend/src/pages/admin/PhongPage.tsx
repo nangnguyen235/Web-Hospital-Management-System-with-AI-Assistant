@@ -3,15 +3,14 @@ import Button from '@mui/material/Button'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
-import { useSnackbar } from 'notistack'
 import { useEffect, useState } from 'react'
 import BangQuanLy from '../../components/General/BangQuanLy'
 import ChipDaXoa from '../../components/General/ChipDaXoa'
 import { thaoTacXoa, useDanhSachPhanTrang } from '../../hooks/useDanhSachPhanTrang'
+import { useFormQuanLy } from '../../hooks/useFormQuanLy'
 import DialogConfirm from '../../components/General/DialogConfirm'
 import DialogForm from '../../components/General/DialogForm'
 import PageHeader from '../../components/General/PageHeader'
-import { layThongBaoLoi } from '../../services/api'
 import { danhMucApi, TEN_LOAI_PHONG, type DichVu, type Khoa, type LuuPhong, type Phong } from '../../services/danhMuc'
 import { GRADIENT } from '../../theme'
 
@@ -19,13 +18,22 @@ const TRONG: LuuPhong = { tenPhong: '', moTa: '', khoaId: '', loaiPhong: 'PHONG_
 
 /** FR-AD-05, BR-04: phòng xét nghiệm phải gắn một dịch vụ XET_NGHIEM cùng khoa. */
 export default function PhongPage() {
-  const { enqueueSnackbar } = useSnackbar()
   const ds = useDanhSachPhanTrang(danhMucApi.timPhong)
   const [khoa, setKhoa] = useState<Khoa[]>([])
   const [dichVuXn, setDichVuXn] = useState<DichVu[]>([])
-  const [form, setForm] = useState<{ phong: Phong | null; g: LuuPhong } | null>(null)
-  const [daGui, setDaGui] = useState(false)
-  const [xacNhan, setXacNhan] = useState<Phong | null>(null)
+  // Phòng khám không gắn dịch vụ: gửi dichVuId = null
+  const chuanHoa = (x: LuuPhong) => ({ ...x, dichVuId: x.loaiPhong === 'PHONG_XET_NGHIEM' ? x.dichVuId : null })
+  const { form, g, daGui, mo, dong, sua, luu, xacNhan, setXacNhan, doiTrangThai } = useFormQuanLy<Phong, LuuPhong>({
+    trong: TRONG,
+    tuBanGhi: (p) => ({ tenPhong: p.tenPhong, moTa: p.moTa ?? '', khoaId: p.khoaId, loaiPhong: p.loaiPhong, dichVuId: p.dichVuId ?? '' }),
+    hopLe: (x) => Boolean(x.tenPhong.trim()) && x.khoaId !== '' && (x.loaiPhong !== 'PHONG_XET_NGHIEM' || Boolean(x.dichVuId)),
+    tao: (x) => danhMucApi.taoPhong(chuanHoa(x)),
+    sua: (id, x) => danhMucApi.suaPhong(id, chuanHoa(x)),
+    xoa: danhMucApi.xoaPhong,
+    khoiPhuc: danhMucApi.khoiPhucPhong,
+    lamMoi: ds.lamMoi,
+    thongBaoLuu: () => 'Đã lưu phòng',
+  })
 
   useEffect(() => {
     danhMucApi.khoaCongKhai().then(setKhoa).catch(() => undefined)
@@ -37,54 +45,12 @@ export default function PhongPage() {
     }
   }, [form?.g.loaiPhong, form?.g.khoaId])
 
-  const sua = (p: Partial<LuuPhong>) => form && setForm({ ...form, g: { ...form.g, ...p } })
-  const moForm = (phong: Phong | null) => {
-    setDaGui(false)
-    setForm({
-      phong,
-      g: phong
-        ? { tenPhong: phong.tenPhong, moTa: phong.moTa ?? '', khoaId: phong.khoaId, loaiPhong: phong.loaiPhong, dichVuId: phong.dichVuId ?? '' }
-        : TRONG,
-    })
-  }
-
-  const luu = async () => {
-    if (!form) return
-    setDaGui(true)
-    const g = form.g
-    if (!g.tenPhong.trim() || g.khoaId === '' || (g.loaiPhong === 'PHONG_XET_NGHIEM' && !g.dichVuId)) return
-    const body = { ...g, dichVuId: g.loaiPhong === 'PHONG_XET_NGHIEM' ? g.dichVuId : null }
-    try {
-      if (form.phong) await danhMucApi.suaPhong(form.phong.id, body)
-      else await danhMucApi.taoPhong(body)
-      enqueueSnackbar('Đã lưu phòng', { variant: 'success' })
-      setForm(null)
-      ds.lamMoi()
-    } catch (e) {
-      enqueueSnackbar(layThongBaoLoi(e), { variant: 'error' })
-    }
-  }
-
-  const doiTrangThai = async () => {
-    if (!xacNhan) return
-    try {
-      if (xacNhan.daXoa) await danhMucApi.khoiPhucPhong(xacNhan.id)
-      else await danhMucApi.xoaPhong(xacNhan.id)
-      ds.lamMoi()
-    } catch (e) {
-      enqueueSnackbar(layThongBaoLoi(e), { variant: 'error' })
-    } finally {
-      setXacNhan(null)
-    }
-  }
-
-  const g = form?.g
   return (
     <>
       <PageHeader
         tieuDe="Quản lý phòng"
         hanhDong={
-          <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => moForm(null)} sx={{ background: GRADIENT.nut, fontWeight: 700 }}>
+          <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => mo(null)} sx={{ background: GRADIENT.nut, fontWeight: 700 }}>
             Thêm
           </Button>
         }
@@ -100,9 +66,9 @@ export default function PhongPage() {
           { nhan: 'Dịch vụ xét nghiệm', hien: (p) => p.tenDichVu ?? '—', anDuoi: 'lg' },
           { nhan: 'Trạng thái', hien: (p) => <ChipDaXoa daXoa={p.daXoa} /> },
         ]}
-        thaoTac={[{ nhan: () => 'Sửa', onChon: moForm }, thaoTacXoa<Phong>(setXacNhan)]}
+        thaoTac={[{ nhan: () => 'Sửa', onChon: mo }, thaoTacXoa<Phong>(setXacNhan)]}
       />
-      <DialogForm mo={Boolean(form)} tieuDe={form?.phong ? 'Cập nhật phòng' : 'Thêm phòng'} nutXacNhan="Lưu" onDong={() => setForm(null)} onXacNhan={luu}>
+      <DialogForm mo={Boolean(form)} tieuDe={form?.banGhi ? 'Cập nhật phòng' : 'Thêm phòng'} nutXacNhan="Lưu" onDong={dong} onXacNhan={luu}>
         {g && (
           <Stack spacing={2.5} sx={{ pt: 1 }}>
             <TextField label="Tên phòng" required value={g.tenPhong} onChange={(e) => sua({ tenPhong: e.target.value })} error={daGui && !g.tenPhong.trim()} />

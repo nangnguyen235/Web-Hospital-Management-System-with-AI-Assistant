@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { layThongBaoLoi } from '../../services/api'
 import { nguoiDungApi, type HoSo } from '../../services/nguoiDung'
 
-const KHOA = 'thehos_ho_so_dang_chon'
+import { docHoSoDangChon, nhoHoSoDangChon } from '../../utils/hoSoDangChon'
 
 /** Ô chọn hồ sơ bệnh nhân của tài khoản; nhớ hồ sơ vừa chọn giữa các trang (sessionStorage). */
 export default function ChonHoSo({ onChon }: { onChon: (hoSo: HoSo | null) => void }) {
@@ -18,12 +18,7 @@ export default function ChonHoSo({ onChon }: { onChon: (hoSo: HoSo | null) => vo
       .hoSo()
       .then((d) => {
         setDs(d)
-        let nho: number | null = null
-        try {
-          nho = Number(sessionStorage.getItem(KHOA)) || null
-        } catch {
-          // bỏ qua
-        }
+        const nho = docHoSoDangChon()
         const chon = d.find((h) => h.id === nho) ?? d[0] ?? null
         setId(chon?.id ?? '')
         onChon(chon)
@@ -44,11 +39,7 @@ export default function ChonHoSo({ onChon }: { onChon: (hoSo: HoSo | null) => vo
       onChange={(e) => {
         const so = Number(e.target.value)
         setId(so)
-        try {
-          sessionStorage.setItem(KHOA, String(so))
-        } catch {
-          // bỏ qua
-        }
+        nhoHoSoDangChon(so)
         onChon(ds?.find((h) => h.id === so) ?? null)
       }}
     >

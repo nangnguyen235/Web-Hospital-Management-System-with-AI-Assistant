@@ -7,8 +7,9 @@ import TableContainer from '@mui/material/TableContainer'
 import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import type { ReactNode } from 'react'
-import { hienNgay, TEN_BUOI, tenThu, type Lich } from '../../services/lichKham'
+import { TEN_BUOI, tenThu, type Lich } from '../../services/lichKham'
 import Loading from './Loading'
+import { hienNgay } from '../../utils/dinhDang'
 
 /** Bảng lịch khám bác sĩ dùng chung: lịch trực bác sĩ, lịch khoa (trưởng khoa), lịch khám (Admin). */
 export default function BangLich({ lich, thaoTac, anBacSi }: { lich: Lich[] | null; thaoTac?: (l: Lich) => ReactNode; anBacSi?: boolean }) {

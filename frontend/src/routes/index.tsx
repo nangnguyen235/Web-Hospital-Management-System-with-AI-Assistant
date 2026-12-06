@@ -38,6 +38,7 @@ import ManHinhSoPage from '../pages/cong-khai/ManHinhSoPage'
 import NotFoundPage from '../pages/cong-khai/NotFoundPage'
 import TimBacSiPage from '../pages/cong-khai/TimBacSiPage'
 import TrangChuPage from '../pages/cong-khai/TrangChuPage'
+import TroLyPage from '../pages/cong-khai/TroLyPage'
 import LichTrucDieuDuongPage from '../pages/dieu-duong/LichTrucDieuDuongPage'
 import PhanCongPage from '../pages/dieu-duong/PhanCongPage'
 import PhongXetNghiemPage from '../pages/dieu-duong/PhongXetNghiemPage'
@@ -45,12 +46,13 @@ import QuayPage from '../pages/dieu-duong/QuayPage'
 import SoThuTuPage from '../pages/dieu-duong/SoThuTuPage'
 import TiepNhanPage from '../pages/dieu-duong/TiepNhanPage'
 
-/** Bảng route ↔ FR: frontend.md mục 5. AI 1 (chatbot, FR-BN-17) và AI 2 (FR-BS-06) làm ở giai đoạn AI. */
+/** Trang công khai, khu vực bệnh nhân và nhân viên. */
 export const routes: RouteObject[] = [
   {
     element: <MainLayout />,
     children: [
       { path: '/', element: <TrangChuPage /> },
+      { path: '/tro-ly', element: <TroLyPage /> },
       { path: '/tim-bac-si', element: <TimBacSiPage /> },
       { path: '/thanh-toan/ket-qua', element: <KetQuaThanhToanPage /> },
       {

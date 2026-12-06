@@ -3,75 +3,46 @@ import Button from '@mui/material/Button'
 import MenuItem from '@mui/material/MenuItem'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
-import { useSnackbar } from 'notistack'
 import { useEffect, useState } from 'react'
 import BangQuanLy from '../../components/General/BangQuanLy'
 import ChipDaXoa from '../../components/General/ChipDaXoa'
 import { thaoTacXoa, useDanhSachPhanTrang } from '../../hooks/useDanhSachPhanTrang'
+import { useFormQuanLy } from '../../hooks/useFormQuanLy'
 import DialogConfirm from '../../components/General/DialogConfirm'
 import DialogForm from '../../components/General/DialogForm'
 import PageHeader from '../../components/General/PageHeader'
-import { layThongBaoLoi } from '../../services/api'
-import { danhMucApi, dinhDangTien, TEN_LOAI_DICH_VU, type DichVu, type Khoa, type LuuDichVu } from '../../services/danhMuc'
+import { danhMucApi, TEN_LOAI_DICH_VU, type DichVu, type Khoa, type LuuDichVu } from '../../services/danhMuc'
 import { GRADIENT } from '../../theme'
+import { dinhDangTien } from '../../utils/dinhDang'
 
 const TRONG: LuuDichVu = { tenDichVu: '', moTa: '', khoaId: '', loaiDichVu: 'KHAM_BENH', gia: '' }
 
 /** FR-AD-06: dịch vụ khám bệnh / xét nghiệm theo khoa, kèm giá. */
 export default function DichVuPage() {
-  const { enqueueSnackbar } = useSnackbar()
   const ds = useDanhSachPhanTrang(danhMucApi.timDichVu)
   const [khoa, setKhoa] = useState<Khoa[]>([])
-  const [form, setForm] = useState<{ dv: DichVu | null; g: LuuDichVu } | null>(null)
-  const [daGui, setDaGui] = useState(false)
-  const [xacNhan, setXacNhan] = useState<DichVu | null>(null)
+  const { form, g, daGui, mo, dong, sua, luu, xacNhan, setXacNhan, doiTrangThai } = useFormQuanLy<DichVu, LuuDichVu>({
+    trong: TRONG,
+    tuBanGhi: (dv) => ({ tenDichVu: dv.tenDichVu, moTa: dv.moTa ?? '', khoaId: dv.khoaId, loaiDichVu: dv.loaiDichVu, gia: dv.gia }),
+    hopLe: (x) => Boolean(x.tenDichVu.trim()) && x.khoaId !== '' && x.gia !== '' && x.gia >= 0,
+    tao: danhMucApi.taoDichVu,
+    sua: danhMucApi.suaDichVu,
+    xoa: danhMucApi.xoaDichVu,
+    khoiPhuc: danhMucApi.khoiPhucDichVu,
+    lamMoi: ds.lamMoi,
+    thongBaoLuu: () => 'Đã lưu dịch vụ',
+  })
 
   useEffect(() => {
     danhMucApi.khoaCongKhai().then(setKhoa).catch(() => undefined)
   }, [])
 
-  const sua = (p: Partial<LuuDichVu>) => form && setForm({ ...form, g: { ...form.g, ...p } })
-  const moForm = (dv: DichVu | null) => {
-    setDaGui(false)
-    setForm({ dv, g: dv ? { tenDichVu: dv.tenDichVu, moTa: dv.moTa ?? '', khoaId: dv.khoaId, loaiDichVu: dv.loaiDichVu, gia: dv.gia } : TRONG })
-  }
-
-  const luu = async () => {
-    if (!form) return
-    setDaGui(true)
-    const g = form.g
-    if (!g.tenDichVu.trim() || g.khoaId === '' || g.gia === '' || g.gia < 0) return
-    try {
-      if (form.dv) await danhMucApi.suaDichVu(form.dv.id, g)
-      else await danhMucApi.taoDichVu(g)
-      enqueueSnackbar('Đã lưu dịch vụ', { variant: 'success' })
-      setForm(null)
-      ds.lamMoi()
-    } catch (e) {
-      enqueueSnackbar(layThongBaoLoi(e), { variant: 'error' })
-    }
-  }
-
-  const doiTrangThai = async () => {
-    if (!xacNhan) return
-    try {
-      if (xacNhan.daXoa) await danhMucApi.khoiPhucDichVu(xacNhan.id)
-      else await danhMucApi.xoaDichVu(xacNhan.id)
-      ds.lamMoi()
-    } catch (e) {
-      enqueueSnackbar(layThongBaoLoi(e), { variant: 'error' })
-    } finally {
-      setXacNhan(null)
-    }
-  }
-
-  const g = form?.g
   return (
     <>
       <PageHeader
         tieuDe="Quản lý dịch vụ"
         hanhDong={
-          <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => moForm(null)} sx={{ background: GRADIENT.nut, fontWeight: 700 }}>
+          <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => mo(null)} sx={{ background: GRADIENT.nut, fontWeight: 700 }}>
             Thêm
           </Button>
         }
@@ -87,9 +58,9 @@ export default function DichVuPage() {
           { nhan: 'Giá', hien: (d) => dinhDangTien(d.gia) },
           { nhan: 'Trạng thái', hien: (d) => <ChipDaXoa daXoa={d.daXoa} /> },
         ]}
-        thaoTac={[{ nhan: () => 'Sửa', onChon: moForm }, thaoTacXoa<DichVu>(setXacNhan)]}
+        thaoTac={[{ nhan: () => 'Sửa', onChon: mo }, thaoTacXoa<DichVu>(setXacNhan)]}
       />
-      <DialogForm mo={Boolean(form)} tieuDe={form?.dv ? 'Cập nhật dịch vụ' : 'Thêm dịch vụ'} nutXacNhan="Lưu" onDong={() => setForm(null)} onXacNhan={luu}>
+      <DialogForm mo={Boolean(form)} tieuDe={form?.banGhi ? 'Cập nhật dịch vụ' : 'Thêm dịch vụ'} nutXacNhan="Lưu" onDong={dong} onXacNhan={luu}>
         {g && (
           <Stack spacing={2.5} sx={{ pt: 1 }}>
             <TextField label="Tên dịch vụ" required value={g.tenDichVu} onChange={(e) => sua({ tenDichVu: e.target.value })} error={daGui && !g.tenDichVu.trim()} />
