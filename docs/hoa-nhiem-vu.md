@@ -176,3 +176,28 @@ Component hiển thị thời hạn OTP 5 phút theo nội dung gói bàn giao. 
 Tại mốc `main` được khảo sát, `frontend/package.json` chưa khai báo `qrcode.react`. Đây là điểm cần phối hợp khi tích hợp task 085 cùng cấu hình frontend; tài liệu này không thêm dependency hoặc sửa mã nguồn.
 
 Tình huống kiểm tra: OTP thiếu/sai định dạng, gửi lại mã, lỗi backend, giao dịch thành công/thất bại, đóng dialog khi đang đợi, đổi giao dịch và mất kết nối trong lúc theo dõi.
+
+## 9. Các trang bệnh nhân — task 090–096
+
+Luồng đặt khám trong gói đi qua bốn bước:
+
+1. `ChonHoSoPage.tsx`: chọn hồ sơ thuộc tài khoản. Nếu đổi sang hồ sơ khác, xóa các khung giờ đã chọn cho hồ sơ cũ.
+2. `ChonBacSiPage.tsx`: dùng `DanhSachBacSi` và ghi bác sĩ đã chọn vào đơn tạm.
+3. `ChonNgayPage.tsx`: tải lịch từ hôm nay đến hôm nay cộng 30 ngày; yêu cầu đã có hồ sơ và bác sĩ trước khi tiếp tục.
+4. `XacNhanPage.tsx`: xem các khung đã chọn, bỏ khung, thêm khoa khác, đồng ý điều kiện rồi gọi `lichKhamApi.datKham()`.
+
+`BuocDatKham.tsx` hiển thị tiến trình của các bước. Trạng thái tạm do `datKham.ts` quản lý. Sau khi tạo phiếu thành công, trang xác nhận xóa đơn tạm rồi chuyển đến `urlThanhToan` do backend trả về. Nếu API tạo phiếu thất bại, trang báo lỗi và cho gửi lại.
+
+Gói mã hiển thị phí tiện ích **15.000 đồng/lượt đặt**, tối đa **3 khung thuộc 3 khoa khác nhau**, giữ chỗ 15 phút và nội dung điều kiện không hủy/hoàn tiền sau thanh toán. Đây là quy tắc ghi trong mã bàn giao; khi triển khai cần đối chiếu cấu hình và xử lý thực tế ở backend. Giá hiển thị ở bước xác nhận không thay thế kết quả tính tiền từ server.
+
+| Trang trong `frontend/src/pages/benh-nhan/` | Hành vi cần đọc và kiểm tra |
+| --- | --- |
+| `HoSoPage.tsx` | Tải, thêm, sửa và xóa hồ sơ; dùng biểu mẫu hồ sơ chung |
+| `LichSuKhamPage.tsx` | Chọn hồ sơ, tải lịch sử, mở bệnh án, đơn thuốc, xét nghiệm và gửi đánh giá |
+| `NhacThuocPage.tsx` | Xem lần nhắc đến giờ/theo ngày; tạo nhắc từ thuốc đã kê; xác nhận đã nhận, đã uống hoặc bỏ qua |
+| `PhieuKhamPage.tsx` | Tải phiếu theo hồ sơ, theo dõi trạng thái và số gọi; tải lại mỗi 5 giây, dọn interval khi rời effect |
+| `ThongBaoPage.tsx` | Phân trang thông báo, đánh dấu đã xem và xóa thông báo |
+| `TimLaiHoSoPage.tsx` | Tìm theo mã bệnh nhân hoặc thông tin cá nhân; gửi OTP và xác nhận để liên kết lại hồ sơ |
+| `XetNghiemPage.tsx` | Tra mã xét nghiệm, xem kết quả và lấy URL thanh toán nếu cần |
+
+Tìm lại hồ sơ không có email sẽ không bật nút gửi OTP trên trang này. Trang lịch sử dùng API bệnh án của tài khoản; việc giới hạn đánh giá và quyền xem dữ liệu cần được backend thực thi. Các trang cần xử lý trường hợp chưa có hồ sơ, chưa có lịch, chưa có bệnh án và kết nối lỗi.
