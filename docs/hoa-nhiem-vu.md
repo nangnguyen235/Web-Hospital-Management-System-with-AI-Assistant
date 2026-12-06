@@ -37,3 +37,25 @@ Nguồn được đối chiếu ngày **06/12/2026**:
 | 097 | `pages/benh-nhan/`: `datKham.ts`, `datKham.test.ts` | 2 | Trạng thái đặt khám và kiểm thử |
 
 Các phần 2–10 mô tả phiên bản trong ZIP. Khi tích hợp, cần đối chiếu lại hợp đồng API, dependency và router trên nhánh mới nhất; commit tài liệu không thay thế commit triển khai chức năng.
+
+## 2. Dịch vụ danh mục và người dùng — task 075, 078
+
+`frontend/src/services/danhMuc.ts` gom lời gọi danh mục vào `danhMucApi`. Các nhóm dữ liệu gồm khoa, phòng, dịch vụ, thuốc và dân tộc. Kiểu `PagedResult<T>` có `items`, `totalCount`, `page`, `pageSize`; kiểu định danh trong gói này dùng `number`.
+
+| Nhu cầu | Hàm tiêu biểu | Đường dẫn API trong gói |
+| --- | --- | --- |
+| Khoa công khai | `khoaCongKhai()` | `GET /api/danh-muc/khoa` |
+| Tìm khoa để quản lý | `timKhoa(tuKhoa, page, pageSize)` | `GET /api/danh-muc/khoa/quan-ly` |
+| Lọc phòng | `phong(khoaId?, loaiPhong?)` | `GET /api/danh-muc/phong` |
+| Lọc dịch vụ | `dichVu(khoaId?, loaiDichVu?)` | `GET /api/danh-muc/dich-vu` |
+| Chọn thuốc | `chonThuoc(tuKhoa)` | `GET /api/danh-muc/thuoc` |
+
+Các nhóm quản lý có thao tác tạo, sửa, xóa và khôi phục. Trạng thái xóa mềm nằm ở `daXoa`. Giá trị enum gửi lên server như `PHONG_KHAM`, `XET_NGHIEM`, `VIEN` tách khỏi nhãn tiếng Việt hiển thị. `dinhDangTien()` định dạng số theo `vi-VN`, thêm đơn vị `đ`, và hiển thị `—` với giá trị thiếu.
+
+`frontend/src/services/nguoiDung.ts` cung cấp `nguoiDungApi`: đăng nhập bằng mật khẩu hoặc OTP, đăng ký, đặt lại mật khẩu, lấy thông tin tài khoản, quản lý hồ sơ, tìm bác sĩ, thông báo và các API phục vụ nhân viên/Admin.
+
+`gonHoSo()` chuẩn hóa một số trường rỗng thành `null`: giới tính, dân tộc, CCCD, email, số điện thoại và ngày sinh. Không nên diễn giải hàm này là bước kiểm tra toàn bộ dữ liệu; trang nhập và backend vẫn có trách nhiệm kiểm tra trường bắt buộc. Mẫu `HoSo` là hồ sơ khám thuộc tài khoản, còn `ThongTinTaiKhoan` là thông tin đăng nhập; một tài khoản có thể quản lý nhiều hồ sơ.
+
+Luồng tìm lại hồ sơ dùng `timLaiHoSo()` → `guiOtpTimLai(id)` → `xacNhanTimLai(id, otp)`. Kết quả tìm chỉ trả email đã che qua `emailChe` và cờ `coEmail`; việc tìm thấy hồ sơ chưa đồng nghĩa đã liên kết được hồ sơ.
+
+Điểm kiểm tra khi tích hợp: so sánh tên trường, kiểu ID và enum với backend; kiểm tra bộ lọc rỗng, danh sách rỗng, lỗi xác thực và phản hồi phân trang. Service dùng chung `api` từ `services/api.ts`, vì vậy cấu hình kết nối và xử lý token cần được kiểm tra tại lớp dùng chung này.
