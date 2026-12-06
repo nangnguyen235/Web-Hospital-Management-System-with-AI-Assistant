@@ -169,7 +169,6 @@ class TroLyAiTests extends TichHopCoSo {
         String khac = dangKy();
         int hoSoKhac = taoHoSo(khac, "Người Khác");
         int id = moHoiThoai(bn);
-        moHinhGoi("xem_thong_tin_cua_toi", "{\"muc\": \"DON_THUOC\"}");
 
         postJson(URL + "/" + id + "/tin-nhan", bn, "{\"noiDung\":\"Cho tôi xem đơn thuốc\"}")
                 .andExpect(jsonPath("$.traLoi.noiDung").value(containsString("chưa có hồ sơ")));
@@ -188,8 +187,8 @@ class TroLyAiTests extends TichHopCoSo {
                 .andExpect(jsonPath("$.traLoi.the[0].loai").value("THONG_TIN"))
                 .andExpect(jsonPath("$.traLoi.the[0].duLieu.hoSoId").value(hoSo1));
         postJson(URL, bn, null).andExpect(jsonPath("$.hoSoId").value(hoSo1));
-        // Mô hình không bao giờ thấy họ tên hồ sơ
-        assertThat(cacPrompt()).allSatisfy(p -> assertThat(p).noneMatch(t -> t.content() != null && t.content().contains("Hồ Sơ Một")));
+        // Yêu cầu đọc dữ liệu được xử lý trực tiếp bằng luật + công cụ; không gửi tên hồ sơ cho mô hình.
+        verify(moHinh, never()).goi(anyList(), anyList(), anyInt(), anyDouble(), any());
     }
 
     @Test
@@ -200,12 +199,13 @@ class TroLyAiTests extends TichHopCoSo {
         when(moHinh.goi(anyList(), anyList(), anyInt(), anyDouble(), any())).thenThrow(new LoiMoHinh("ai-model không phản hồi", null));
         postJson(URL + "/" + id + "/tin-nhan", bn, "{\"noiDung\":\"Cho tôi xem đơn thuốc\"}")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.nguon").value("CHE_DO_LUAT"))
+                .andExpect(jsonPath("$.nguon").value("QUY_TAC"))
                 .andExpect(jsonPath("$.traLoi.the[0].loai").value("THONG_TIN"))
                 .andExpect(jsonPath("$.traLoi.the[0].duLieu.hoSoId").value(hoSo));
         postJson(URL + "/" + id + "/tin-nhan", bn, "{\"noiDung\":\"Kể chuyện cười đi\"}")
                 .andExpect(jsonPath("$.nguon").value("CHE_DO_LUAT"))
                 .andExpect(jsonPath("$.traLoi.noiDung").value(containsString("tạm bận")));
+        verify(moHinh).goi(anyList(), anyList(), anyInt(), anyDouble(), any());
     }
 
     @Test
