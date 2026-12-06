@@ -123,3 +123,23 @@ Biến `huy` được bật trong cleanup để bỏ qua kết quả cũ khi eff
 `Cot<T>` mô tả nhãn cột, cách hiển thị, độ rộng và mốc ẩn cột. `ThaoTac<T>` mô tả nhãn, callback, màu và điều kiện ẩn. `thaoTacXoa()` đổi nhãn giữa “Xóa” và “Khôi phục” theo `daXoa`; thao tác thực tế do callback của trang thực hiện.
 
 Tình huống cần kiểm tra: tìm kiếm từ trang cuối; đổi số dòng; đổi bộ lọc ngoài; phản hồi mạng đến sai thứ tự; trang không có dữ liệu; tải lỗi khi đã có dữ liệu cũ.
+
+## 6. Các bảng dùng chung — task 081, 082
+
+Năm component nằm trong `frontend/src/components/General/`:
+
+| Component | Đầu vào chính | Hành vi trong gói |
+| --- | --- | --- |
+| `BangDonThuoc.tsx` | `don`, `thaoTac?` | Hiển thị thuốc, số lượng, cách dùng và tổng tham khảo; báo chưa kê thuốc khi danh sách trống |
+| `BangHoSo.tsx` | `hoSo`, `thaoTac?` | Hiển thị thông tin hồ sơ, nhãn đã xóa và thao tác do trang truyền vào |
+| `BangLich.tsx` | `lich`, `thaoTac?`, `anBacSi?` | Có trạng thái đang tải, danh sách trống, lịch theo buổi và số lượt đã đặt |
+| `BangQuanLy.tsx` | `ds`, `cot`, `thaoTac?`, `khoa` | Tìm bằng Enter, phân trang, bộ lọc và menu thao tác từng dòng |
+| `BangXetNghiem.tsx` | `ds`, `thaoTac?` | Hiển thị trạng thái xét nghiệm/thanh toán, kết quả chữ và nút xem file |
+
+`BangQuanLy` nối với hook phân trang ở phần 5. STT được tính bằng `trang * soDong + i + 1`. Đổi số dòng trong bảng đưa về trang 0; các lựa chọn là 10, 20, 50. Thuộc tính `anDuoi` của cột điều khiển việc ẩn trên màn hình nhỏ. Menu lọc các thao tác theo hàm `an` trước khi hiển thị.
+
+`BangDonThuoc` trình bày giá tham khảo, không có thao tác bán thuốc. Cách dùng kết hợp số lượng mỗi lần, số lần/ngày, số ngày và các buổi đã chọn từ dữ liệu đơn thuốc.
+
+`BangXetNghiem` gọi `hoSoBenhAnApi.urlKetQua(id)` khi người dùng chọn xem file, rồi mở URL bằng `window.open(..., '_blank', 'noopener')`. Lỗi được hiển thị qua snackbar. Thời hạn và quyền truy cập URL do backend cung cấp; component không tự cấp quyền xem kết quả.
+
+Khi tích hợp cần thử bảng rỗng, giá trị `null`, cột thao tác có/không có, dữ liệu đã xóa và giao diện hẹp. Với file xét nghiệm, kiểm tra cả trường hợp backend từ chối hoặc URL không còn dùng được.
