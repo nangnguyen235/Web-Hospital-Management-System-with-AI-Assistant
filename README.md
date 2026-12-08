@@ -11,7 +11,7 @@ Nghiệp vụ ngoại trú được phân tích từ các hệ thống đặt kh
 
 | Phần | Công nghệ |
 | --- | --- |
-| Backend | Java 21 + Spring Boot 4.1 + Spring Modulith, Maven đa module — Modular Monolith + Clean Architecture (6 module × 4 tầng + Contracts), Spring Data JPA + Flyway + MySQL 8 |
+| Backend | Java 21 + Spring Boot 4.1 + Spring Modulith, Maven đa module — Modular Monolith kết hợp Layered Architecture (module-first: 6 module, mỗi module chia 4 tầng + Contracts), Spring Data JPA + Flyway + MySQL 8 |
 | Frontend | React + Vite + TypeScript + MUI, triển khai trên Cloudflare Pages |
 | Hạ tầng | Docker Compose (nginx, backend, mysql) trên Amazon EC2, Cloudflare DNS/SSL/R2, GitHub Actions + GHCR |
 
@@ -24,7 +24,8 @@ backend/                          Toàn bộ backend Java: pom.xml, mvnw, Docker
   shared/web                      Spring Security, xử lý lỗi tập trung (ProblemDetail)
   contracts/<module>/             Interface hỏi/lệnh + sự kiện cho module khác (pom gom: phụ thuộc chung khai một lần)
   modules/<module>/               nguoi-dung, danh-muc, lich-kham, ho-so-benh-an, vien-phi, tro-ly-ai:
-                                  entity · services · repository · controller + Flyway của module
+                                  module-first; bên trong mỗi module chia 4 tầng:
+                                  entity/constant · services/dto · repository/config · controller + Flyway
                                   (pom gom khai phụ thuộc chung; pom từng module chỉ ghi contracts nó dùng)
   his-app/                        Ứng dụng Spring Boot, ModularityTests (Spring Modulith), KienTrucTests + SoDoModuleTests (ArchUnit, sinh sơ đồ module)
 frontend/                         Giao diện web TheHos
@@ -52,3 +53,9 @@ Triển khai lên Cloudflare + EC2: GitHub Actions tự chạy khi đẩy nhánh
 | Nguyễn Thị Thu Hoài | DevOps |
 | Đào Xuân Hoà | Backend, nghiệp vụ |
 | Lê Việt Anh | Frontend |
+
+## Tài liệu
+
+- [Hướng dẫn chạy và triển khai](docs/trien-khai.md)
+- [Cách tắt/bật chat tự do AI trên EC2](docs/tat-bat-ai.md)
+- [Tài liệu phần việc của Đào Xuân Hòa](docs/hoa-nhiem-vu.md)
