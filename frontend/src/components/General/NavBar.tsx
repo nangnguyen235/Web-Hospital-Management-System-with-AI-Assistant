@@ -13,14 +13,12 @@ import ListItemButton from '@mui/material/ListItemButton'
 import ListItemText from '@mui/material/ListItemText'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
-import { alpha } from '@mui/material/styles'
 import Toolbar from '@mui/material/Toolbar'
-import useScrollTrigger from '@mui/material/useScrollTrigger'
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../auth/useAuth'
 import { MENU_TAI_KHOAN } from '../../routes/menu'
-import { CHUYEN_DONG, GRADIENT, KHI_HOVER, MAU } from '../../theme'
+import { GRADIENT, MAU } from '../../theme'
 import Logo from './Logo'
 
 const MENU_CHINH = [
@@ -35,8 +33,6 @@ const MENU_CHINH = [
 export default function NavBar() {
   const { thongTin, hoTen, dangXuat } = useAuth()
   const navigate = useNavigate()
-  const { pathname, hash } = useLocation()
-  const daCuon = useScrollTrigger({ disableHysteresis: true, threshold: 12 })
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [moDrawer, setMoDrawer] = useState(false)
   const menuVaiTro = thongTin ? MENU_TAI_KHOAN[thongTin.vaiTro] : []
@@ -51,60 +47,14 @@ export default function NavBar() {
     di('/')
   }
 
-  const dangXem = (toi: string) => (toi === '/' ? pathname === '/' && !hash : `${pathname}${hash}` === toi)
-
   return (
-    <AppBar
-      position="sticky"
-      color="inherit"
-      elevation={0}
-      sx={{
-        bgcolor: alpha('#fff', daCuon ? 0.9 : 1),
-        backdropFilter: daCuon ? 'blur(10px)' : 'none',
-        borderBottom: '1px solid',
-        borderColor: daCuon ? 'transparent' : 'divider',
-        boxShadow: daCuon ? 3 : 'none',
-        transition: `box-shadow ${CHUYEN_DONG.vua}ms ${CHUYEN_DONG.ra}, background-color ${CHUYEN_DONG.vua}ms ${CHUYEN_DONG.ra}`,
-      }}
-    >
+    <AppBar position="sticky" color="inherit" elevation={0} sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>
       <Container maxWidth="lg">
-        <Toolbar
-          disableGutters
-          sx={{
-            minHeight: { xs: 64, md: 72 },
-            gap: 2,
-          }}
-        >
+        <Toolbar disableGutters sx={{ minHeight: { xs: 72, md: 96 }, gap: 2 }}>
           <Logo coChu={30} />
-          <Box component="nav" aria-label="Menu chính" sx={{ flex: 1, display: { xs: 'none', md: 'flex' }, justifyContent: 'center', gap: 1 }}>
+          <Box sx={{ flex: 1, display: { xs: 'none', md: 'flex' }, justifyContent: 'center', gap: 1 }}>
             {MENU_CHINH.map((m) => (
-              <Button
-                key={m.toi}
-                onClick={() => di(m.toi)}
-                aria-current={dangXem(m.toi) ? 'page' : undefined}
-                sx={{
-                  position: 'relative',
-                  color: MAU.chinh,
-                  fontSize: 17,
-                  fontWeight: 500,
-                  textTransform: 'none',
-                  // Gạch chân trượt ra từ giữa khi rê chuột hoặc đang ở mục đó
-                  '&::after': {
-                    content: '""',
-                    position: 'absolute',
-                    left: 12,
-                    right: 12,
-                    bottom: 4,
-                    height: 2,
-                    borderRadius: 1,
-                    background: GRADIENT.dangNhap,
-                    transform: 'scaleX(0)',
-                    transition: `transform ${CHUYEN_DONG.vua}ms ${CHUYEN_DONG.ra}`,
-                  },
-                  '&[aria-current="page"]::after': { transform: 'scaleX(1)' },
-                  [KHI_HOVER]: { '&:hover': { bgcolor: 'transparent' }, '&:hover::after': { transform: 'scaleX(1)' } },
-                }}
-              >
+              <Button key={m.toi} onClick={() => di(m.toi)} sx={{ color: MAU.chinh, fontSize: 17, fontWeight: 500, textTransform: 'none' }}>
                 {m.nhan}
               </Button>
             ))}
