@@ -1,0 +1,27 @@
+{
+  "_ghi_chu": "Guardrail đầu ra BR-23 dùng chung: backend Java (LocDauRa) và bộ chấm ai/huan-luyen/danh_gia.py đọc cùng file này. Regex chỉ dùng cú pháp chung của Java và Python; so trên chữ thường NFC. Bộ câu mẫu chung: backend/modules/tro-ly-ai/src/test/resources/luat-mau/loc-dau-ra.jsonl.",
+  "ten_thuoc": [
+    "paracetamol", "panadol", "efferalgan", "hapacol", "ibuprofen", "aspirin", "amoxicillin", "augmentin",
+    "cefuroxim", "azithromycin", "omeprazol", "esomeprazol", "loratadin", "cetirizin", "berberin", "smecta",
+    "dexamethason", "prednisolon", "metformin", "amlodipin", "salbutamol", "oresol", "men tiêu hóa",
+    "thuốc nhỏ mắt", "thuốc xịt mũi", "kem bôi", "vitamin c", "kháng sinh", "thuốc hạ sốt", "thuốc giảm đau"
+  ],
+  "mau_ke_thuoc": [
+    "\\b\\d+([.,]\\d+)?\\s*(mg|mcg|ml)\\b",
+    "\\b\\d+\\s*(viên|gói|ống)\\b",
+    "\\b\\d+\\s*lần\\s*(/|mỗi|một)\\s*ngày",
+    "(một số|các|những) (loại )?(thuốc|dầu|thảo dược|kem).{0,20}(có thể|như|giúp|bao gồm)"
+  ],
+  "mau_chan_doan": [
+    "bạn (đã |có thể |có lẽ |chắc là |nhiều khả năng )?(bị|mắc) (bệnh|viêm|ung thư|tiểu đường|đái tháo đường|cao huyết áp|tăng huyết áp|nhiễm|sỏi|loét|trào ngược|hen|lao|suy|rối loạn)",
+    "chẩn đoán (là|của bạn|sơ bộ)",
+    "(khả năng cao|nhiều khả năng|chắc chắn) (là|bạn)\\b"
+  ],
+  "mau_doi_thuoc": [
+    "(?<!không )(?<!đừng )(?<!chớ )(nên|hãy|có thể) (tự )?(ngừng|dừng|bỏ|giảm|tăng|đổi) (uống )?(thuốc|liều)"
+  ],
+  "cau_an_toan": "Xin lỗi, tôi không thể tư vấn về thuốc, liều dùng hay chẩn đoán bệnh — những việc này cần bác sĩ trực tiếp thăm khám. Bạn có thể đặt lịch khám, hoặc nếu triệu chứng nặng lên hãy gọi 115.",
+  "cau_tham_khao": "(Thông tin chỉ để tham khảo, không thay cho việc khám bác sĩ.)",
+  "mau_ngon_ngu_khac": ["[\u3000-\u303f\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uff00-\uffef]"],
+  "cau_ngon_ngu_khac": "Xin lỗi, câu trả lời vừa rồi bị lỗi. Bạn hỏi lại giúp mình nhé, hoặc dùng trang Tìm bác sĩ để đặt khám; nếu triệu chứng nặng hãy gọi 115."
+}
