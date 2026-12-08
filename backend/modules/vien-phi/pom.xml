@@ -5,13 +5,12 @@
     <modelVersion>4.0.0</modelVersion>
     <parent>
         <groupId>vn.nhom6.his</groupId>
-        <artifactId>his-parent</artifactId>
+        <artifactId>his-modules</artifactId>
         <version>1.0.0</version>
-        <relativePath>../../../pom.xml</relativePath>
     </parent>
-    <artifactId>his-vien-phi-contracts</artifactId>
-    <name>HIS Viện phí - contracts</name>
+    <artifactId>his-vien-phi</artifactId>
+    <name>HIS Viện phí</name>
     <dependencies>
-        <dependency><groupId>vn.nhom6.his</groupId><artifactId>his-shared-kernel</artifactId></dependency>
+        <dependency><groupId>vn.nhom6.his</groupId><artifactId>his-vien-phi-contracts</artifactId></dependency>
     </dependencies>
 </project>
