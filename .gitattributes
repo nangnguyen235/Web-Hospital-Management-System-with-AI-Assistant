@@ -1,7 +1,0 @@
-# Script chạy trên Linux (Docker, EC2, GitHub Actions) PHẢI giữ LF dù clone trên Windows.
-*.sh       text eol=lf
-mvnw       text eol=lf
-*.cmd      text eol=crlf
-# Modelfile do Ollama đọc trên Linux: CRLF sẽ lọt "\r" vào template prompt, lệch với lúc train (ai/chatbot/)
-Modelfile  text eol=lf
-*.jsonl    text eol=lf

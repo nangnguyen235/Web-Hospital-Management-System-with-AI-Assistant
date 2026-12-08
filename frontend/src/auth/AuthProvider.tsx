@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { KHOA_HO_TEN, KHOA_TOKEN } from '../services/api'
 import { AuthContext, type AuthState } from './AuthContext'
 import { giaiMaToken } from './jwt'
@@ -11,28 +11,12 @@ function docLocalStorage(khoa: string): string | null {
   }
 }
 
-function docToken(): string | null {
-  const token = docLocalStorage(KHOA_TOKEN)
-  return giaiMaToken(token) ? token : null
-}
-
 /** Giữ token (localStorage) và vai trò đọc từ claim JWT (frontend.md mục 6). */
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState(docToken)
+  const [token, setToken] = useState<string | null>(() =>
+    giaiMaToken(docLocalStorage(KHOA_TOKEN)) ? docLocalStorage(KHOA_TOKEN) : null,
+  )
   const [hoTen, setHoTen] = useState<string | null>(() => docLocalStorage(KHOA_HO_TEN))
-
-  useEffect(() => {
-    function dongBoPhien(suKien: StorageEvent) {
-      if (suKien.storageArea !== localStorage
-        || (suKien.key !== null && suKien.key !== KHOA_TOKEN && suKien.key !== KHOA_HO_TEN)) return
-      const tokenMoi = docToken()
-      setToken(tokenMoi)
-      setHoTen(tokenMoi ? docLocalStorage(KHOA_HO_TEN) : null)
-    }
-
-    window.addEventListener('storage', dongBoPhien)
-    return () => window.removeEventListener('storage', dongBoPhien)
-  }, [])
 
   const dangNhap = useCallback((tokenMoi: string, hoTenMoi: string) => {
     try {

@@ -1,7 +1,6 @@
-# HIS — 4 container: nginx, backend, mysql + ai-model của giai đoạn AI (4-docker-compose/docker-compose.md).
+# HIS — đúng 3 container: nginx, backend, mysql (4-docker-compose/docker-compose.md).
 # Trên EC2: docker compose pull && docker compose up -d --remove-orphans
 # Máy dev: docker compose up -d --build (tự nạp thêm compose.override.yaml)
-# Nạp/đổi mô hình trợ lý vào ai-model: bash scripts/nap-mo-hinh.sh (train trên Kaggle bằng ai/huan-luyen/)
 name: his
 
 services:
@@ -23,44 +22,17 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-    mem_limit: 64m
     restart: unless-stopped
     networks: [his-net]
 
   backend:
     image: ghcr.io/nangnguyen235/his-backend:latest
-    # Biến lấy từ .env (Compose tự đọc .env cùng thư mục) — khai tường minh để thấy đủ cấu hình (docker-compose.md mục 4).
+    env_file: .env
     environment:
       TZ: Asia/Ho_Chi_Minh
-      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=60 -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError"
-      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/${MYSQL_DATABASE}?allowPublicKeyRetrieval=true&useSSL=false"
-      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER}
-      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
-      HIS_JWT_KEY: ${HIS_JWT_KEY:?Thiếu HIS_JWT_KEY trong .env}
-      HIS_JWT_ISSUER: ${HIS_JWT_ISSUER:-his-api}
-      HIS_JWT_AUDIENCE: ${HIS_JWT_AUDIENCE:-his-frontend}
-      HIS_SEED_ADMIN_EMAIL: ${HIS_SEED_ADMIN_EMAIL:-}
-      HIS_SEED_ADMIN_SO_DIEN_THOAI: ${HIS_SEED_ADMIN_SO_DIEN_THOAI:-}
-      HIS_SEED_ADMIN_MAT_KHAU: ${HIS_SEED_ADMIN_MAT_KHAU:-}
-      HIS_CORS_ALLOWED_ORIGINS: ${HIS_CORS_ALLOWED_ORIGINS:-https://nangnguyen.me}
-      HIS_SWAGGER_ENABLED: ${HIS_SWAGGER_ENABLED:-false}
-      HIS_FRONTEND_URL: ${HIS_FRONTEND_URL:-https://nangnguyen.me}
-      HIS_R2_ENDPOINT: ${HIS_R2_ENDPOINT:-}
-      HIS_R2_ACCESS_KEY: ${HIS_R2_ACCESS_KEY:-}
-      HIS_R2_SECRET_KEY: ${HIS_R2_SECRET_KEY:-}
-      HIS_R2_BUCKET: ${HIS_R2_BUCKET:-}
-      HIS_VNPAY_TMN_CODE: ${HIS_VNPAY_TMN_CODE:-}
-      HIS_VNPAY_HASH_SECRET: ${HIS_VNPAY_HASH_SECRET:-}
-      HIS_VNPAY_PAY_URL: ${HIS_VNPAY_PAY_URL:-https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
-      HIS_VNPAY_RETURN_URL: ${HIS_VNPAY_RETURN_URL:-https://nangnguyen.me/thanh-toan/ket-qua}
-      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-}
-      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
-      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
-      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
-      # Trợ lý AI (BR-23): ai-model lỗi/chưa nạp mô hình thì backend vẫn chạy (chế độ luật). Không có bí mật nào cho AI.
-      HIS_AI_MODEL_URL: ${HIS_AI_MODEL_URL:-http://ai-model:8000}
-      HIS_AI_CHAT_TU_DO: ${HIS_AI_CHAT_TU_DO:-true}
-      HIS_AI_KHOA_MAC_DINH: ${HIS_AI_KHOA_MAC_DINH:-Nội tổng quát}
+      Database__AutoMigrate: "true"
+      # Ghép từ biến MYSQL_* để không phải khai hai lần (mật khẩu chỉ dùng chữ và số)
+      ConnectionStrings__MySql: "server=mysql;port=3306;database=${MYSQL_DATABASE};user=${MYSQL_USER};password=${MYSQL_PASSWORD};AllowPublicKeyRetrieval=true"
     depends_on:
       mysql:
         condition: service_healthy
@@ -69,20 +41,16 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
-      start_period: 90s      # JVM + Flyway khởi động mất khoảng 60 s trên EC2 (2 vCPU)
-    mem_limit: 1g
+      start_period: 60s
     restart: unless-stopped
-    networks: [his-net, ai-net]
+    networks: [his-net]
 
   mysql:
     image: mysql:8.0
     command:
       - --performance-schema=OFF
-      - --innodb-buffer-pool-size=256M
+      - --innodb-buffer-pool-size=128M
       - --max-connections=50
-      - --character-set-server=utf8mb4
-      - --collation-server=utf8mb4_unicode_ci
-    mem_limit: 512m
     environment:
       TZ: Asia/Ho_Chi_Minh
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
@@ -100,37 +68,8 @@ services:
     restart: unless-stopped
     networks: [his-net]
 
-  # Trợ lý AI (docker-compose.md mục 1): dịch vụ Python tự viết — LLM GGUF chạy CPU (llama.cpp) + tìm tài liệu (FAISS + e5).
-  # Giới hạn quyền: chỉ mạng ai-net (internal: không ra Internet, không thấy mysql); chỉ đọc mô hình + tài liệu; user thường.
-  ai-model:
-    image: ghcr.io/nangnguyen235/his-ai-model:latest
-    environment:
-      TZ: Asia/Ho_Chi_Minh
-      HIS_AI_MO_HINH: /mo-hinh/${HIS_AI_TEP_MO_HINH:-thehos-agent-q4_k_m.gguf}
-      HIS_AI_EMBEDDING: /mo-hinh/e5-small
-      HIS_AI_KIEN_THUC: /kien-thuc
-      HIS_AI_N_CTX: ${HIS_AI_N_CTX:-4096}
-      HIS_AI_LUONG: ${HIS_AI_LUONG:-2}       # EC2 t3.medium 2 vCPU
-    volumes:
-      - ./mo-hinh:/mo-hinh:ro                # GGUF + e5-small (scripts/nap-mo-hinh.sh)
-      - ./ai/kien-thuc:/kien-thuc:ro         # tài liệu RAG — sửa tài liệu chỉ cần restart, không build lại image
-    read_only: true
-    tmpfs: [/tmp]
-    security_opt: ["no-new-privileges:true"]
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 120s                     # nạp mô hình + dựng chỉ mục FAISS
-    mem_limit: 2g                            # EC2 t3.medium 4 GiB — docker-compose.md mục 2
-    restart: unless-stopped
-    networks: [ai-net]
-
 volumes:
   mysql_data:
 
 networks:
   his-net:
-  ai-net:
-    internal: true                           # backend ↔ ai-model, không route ra Internet

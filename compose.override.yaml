@@ -1,23 +1,13 @@
 # CHỈ dùng ở máy dev (docker compose tự nạp file này). Pipeline KHÔNG copy file này lên EC2.
 services:
   backend:
-    build: ./backend
+    build: .
     image: his-backend:dev
     environment:
-      HIS_SWAGGER_ENABLED: "true"                                 # Swagger: http://localhost/swagger-ui.html
-      HIS_CORS_ALLOWED_ORIGINS: "http://localhost:5173"
+      ASPNETCORE_ENVIRONMENT: Development   # bật Swagger
   nginx:
     volumes:
       - ./nginx/dev:/etc/nginx/conf.d:ro    # chỉ cổng 80, không cần chứng chỉ Origin CA
   mysql:
     ports:
-      - "127.0.0.1:3317:3306"               # chạy backend từ IDE: jdbc:mysql://localhost:3317/his (tránh 3306/3307 hay bị chiếm)
-  ai-model:
-    build: ./ai/dich-vu
-    image: his-ai-model:dev
-    ports:
-      - "127.0.0.1:18000:8000"              # backend chạy từ IDE + chấm mô hình: python ai/huan-luyen/danh_gia.py
-    networks: [ai-net, ai-dev]              # ai-net là internal nên không publish được cổng → thêm mạng thường, CHỈ máy dev
-
-networks:
-  ai-dev:
+      - "127.0.0.1:3317:3306"               # chạy backend từ IDE: server=localhost;port=3317 (tránh 3306/3307 hay bị chiếm)
