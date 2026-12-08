@@ -9,18 +9,13 @@ import List from '@mui/material/List'
 import ListItemButton from '@mui/material/ListItemButton'
 import ListItemText from '@mui/material/ListItemText'
 import Paper from '@mui/material/Paper'
-import { alpha } from '@mui/material/styles'
 import Typography from '@mui/material/Typography'
 import { Link as RouterLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { useAuth } from '../auth/useAuth'
-import ChuyenTrang from '../components/General/ChuyenTrang'
-import { AnhCuaToi } from '../components/General/DoiAnhDaiDien'
 import { MENU_BENH_NHAN } from '../routes/menu'
-import { GRADIENT, KHI_HOVER, MAU } from '../theme'
+import { GRADIENT, MAU } from '../theme'
 
-/** Khu vực bệnh nhân kiểu TheDuck: breadcrumb + sidebar trái (ảnh tài khoản, nút Thêm hồ sơ, danh mục) + nội dung. */
+/** Khu vực bệnh nhân kiểu TheDuck: breadcrumb + sidebar trái (nút Thêm hồ sơ + danh mục) + nội dung. */
 export default function UserLayout() {
-  const { hoTen } = useAuth()
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const hienTai = MENU_BENH_NHAN.find((m) => pathname.startsWith(m.toi))
@@ -37,18 +32,7 @@ export default function UserLayout() {
           </Typography>
         </Breadcrumbs>
         <Grid container spacing={3}>
-          <Grid size={{ xs: 12, md: 3 }} sx={{ position: { md: 'sticky' }, top: { md: 120 }, alignSelf: 'flex-start' }}>
-            <Paper elevation={0} variant="outlined" sx={{ p: 2, mb: 2, display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <AnhCuaToi chu={hoTen?.charAt(0) ?? '?'} kichThuoc={52} />
-              <Box sx={{ minWidth: 0 }}>
-                <Typography variant="body2" color="text.secondary">
-                  Tài khoản
-                </Typography>
-                <Typography sx={{ fontWeight: 600 }} noWrap>
-                  {hoTen}
-                </Typography>
-              </Box>
-            </Paper>
+          <Grid size={{ xs: 12, md: 3 }}>
             <Button
               fullWidth
               variant="contained"
@@ -58,19 +42,10 @@ export default function UserLayout() {
             >
               Thêm hồ sơ
             </Button>
-            <Paper elevation={0} variant="outlined" sx={{ overflow: 'hidden' }}>
+            <Paper elevation={0} variant="outlined">
               <List disablePadding>
                 {MENU_BENH_NHAN.map((m) => (
-                  <ListItemButton
-                    key={m.toi}
-                    selected={pathname.startsWith(m.toi)}
-                    onClick={() => navigate(m.toi)}
-                    sx={{
-                      borderLeft: '4px solid transparent',
-                      '&.Mui-selected, &.Mui-selected:hover': { bgcolor: alpha(MAU.chinh, 0.07), borderLeftColor: 'primary.main', color: 'primary.main' },
-                      [KHI_HOVER]: { '&:hover': { pl: 2.75 } },
-                    }}
-                  >
+                  <ListItemButton key={m.toi} selected={pathname.startsWith(m.toi)} onClick={() => navigate(m.toi)}>
                     <ListItemText primary={m.nhan} />
                   </ListItemButton>
                 ))}
@@ -78,9 +53,7 @@ export default function UserLayout() {
             </Paper>
           </Grid>
           <Grid size={{ xs: 12, md: 9 }}>
-            <ChuyenTrang khoa={pathname}>
-              <Outlet />
-            </ChuyenTrang>
+            <Outlet />
           </Grid>
         </Grid>
       </Container>

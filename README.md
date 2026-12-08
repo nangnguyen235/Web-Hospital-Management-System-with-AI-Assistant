@@ -5,48 +5,38 @@
 - điều dưỡng tiếp nhận, gọi số;
 - bác sĩ khám, chỉ định xét nghiệm, kê đơn.
 
-Có thêm **trợ lý sức khỏe AI** cho bệnh nhân: một agent gọi công cụ (tư vấn ban đầu dựa trên tài liệu, gợi ý khoa, tìm lịch và đặt khám, xem phiếu, đơn thuốc, nhắc thuốc, đề xuất tái khám). Mô hình nhóm tự fine-tune (QLoRA), chạy CPU trong container `ai-model` (`ai/dich-vu/`), huấn luyện ở `ai/huan-luyen/`.
+Có thêm 2 tính năng AI: **chatbot tư vấn & đặt khám** cho bệnh nhân, **Voice-to-EMR** cho bác sĩ.
 
-Nghiệp vụ ngoại trú được phân tích từ các hệ thống đặt khám bệnh viện hiện có; toàn bộ mã nguồn do nhóm tự viết.
+Nghiệp vụ và thiết kế CSDL tham khảo [TheDuckHospital](https://github.com/MinhTuMTN/TheDuckHospital) (chỉ lấy nghiệp vụ và cấu trúc bảng, không chép mã).
 
 | Phần | Công nghệ |
 | --- | --- |
-| Backend | Java 21 + Spring Boot 4.1 + Spring Modulith, Maven đa module — Modular Monolith kết hợp Layered Architecture (module-first: 6 module, mỗi module chia 4 tầng + Contracts), Spring Data JPA + Flyway + MySQL 8 |
+| Backend | ASP.NET Core .NET 10, Modular Monolith + Clean Architecture (6 module × 4 tầng + Contracts), EF Core + MySQL 8, MediatR |
 | Frontend | React + Vite + TypeScript + MUI, triển khai trên Cloudflare Pages |
-| Hạ tầng | Docker Compose (nginx, backend, mysql, ai-model) trên Amazon EC2, Cloudflare DNS/SSL/R2, GitHub Actions + GHCR |
+| Hạ tầng | Docker Compose (nginx, backend, mysql) trên Amazon EC2, Cloudflare DNS/SSL/R2, GitHub Actions + GHCR |
 
 ## Cấu trúc
 
 ```text
-backend/                          Toàn bộ backend Java: pom.xml, mvnw, Dockerfile
-  shared/kernel                   Abstraction dùng chung (BaseEntity, lỗi nghiệp vụ, IStorageService, IEmailService, util)
-  shared/infra                    Cài đặt hạ tầng: Cloudflare R2, SMTP, JWT
-  shared/web                      Spring Security, xử lý lỗi tập trung (ProblemDetail)
-  contracts/<module>/             Interface hỏi/lệnh + sự kiện cho module khác (pom gom: phụ thuộc chung khai một lần)
-  modules/<module>/               nguoi-dung, danh-muc, lich-kham, ho-so-benh-an, vien-phi, tro-ly-ai:
-                                  module-first; bên trong mỗi module chia 4 tầng:
-                                  entity/constant · services/dto · repository/config · controller + Flyway
-                                  (pom gom khai phụ thuộc chung; pom từng module chỉ ghi contracts nó dùng)
-  his-app/                        Ứng dụng Spring Boot, ModularityTests (Spring Modulith), KienTrucTests + SoDoModuleTests (ArchUnit, sinh sơ đồ module)
+src/HIS.Api                       Host: Program.cs, xác thực JWT, xử lý lỗi tập trung, Swagger
+src/HIS.SharedKernel*             Dùng chung: abstraction / cài đặt hạ tầng / web
+src/Modules/<Module>/             NguoiDung, DanhMuc, LichKham, HoSoBenhAn, VienPhi, TroLyAi
+  HIS.Modules.<Module>.Domain | .Application | .Infrastructure | .Presentation | .Contracts
+tests/                            Architecture test (NetArchTest) + unit test
 frontend/                         Giao diện web TheHos
-ai/dich-vu/                       Dịch vụ Python cho suy luận LLM và tìm kiếm RAG
-ai/kien-thuc/                     Tài liệu sức khỏe và hệ thống dùng cho RAG
-ai/huan-luyen/                    Sinh dữ liệu, fine-tune QLoRA và đánh giá mô hình
-nginx/  compose.yaml  scripts/  docs/  .github/workflows/
+nginx/  compose.yaml  Dockerfile  scripts/  .github/workflows/
 ```
 
 ## Chạy nhanh
 
 ```bash
-cp .env.example .env               # sửa mật khẩu, HIS_JWT_KEY, HIS_SEED_ADMIN_* (không commit .env)
-docker compose up -d --build       # http://localhost/health, http://localhost/swagger-ui.html
+cp .env.example .env               # sửa mật khẩu, Jwt__Key, Seed__* (không commit .env)
+docker compose up -d --build       # http://localhost/health, http://localhost/swagger
 cd frontend && npm ci && npm run dev   # http://localhost:5173
-cd backend && ./mvnw -B verify     # cần Docker (Testcontainers); gồm test kiến trúc chặn tham chiếu chéo module
+dotnet test                        # gồm architecture test chặn tham chiếu chéo module
 ```
 
-Đã chạy trước đó (giữ `.env` và dữ liệu cũ): `git pull` → `docker compose up -d --build` → `cd frontend && npm run dev`.
-
-Triển khai lên Cloudflare + EC2: GitHub Actions tự chạy khi đẩy nhánh `baseline` (`.github/workflows/deploy.yml`); máy chủ chuẩn bị một lần bằng `scripts/setup-ec2.sh`.
+Triển khai lên Cloudflare + EC2: xem [docs/trien-khai.md](docs/trien-khai.md).
 
 ## Thành viên
 
@@ -60,4 +50,3 @@ Triển khai lên Cloudflare + EC2: GitHub Actions tự chạy khi đẩy nhánh
 ## Tài liệu
 
 - [Hướng dẫn chạy và triển khai](docs/trien-khai.md)
-- [Cách tắt/bật chat tự do AI trên EC2](docs/tat-bat-ai.md)
