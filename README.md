@@ -46,7 +46,3 @@ Triển khai lên Cloudflare + EC2: xem [docs/trien-khai.md](docs/trien-khai.md)
 | Nguyễn Thị Thu Hoài | DevOps |
 | Đào Xuân Hoà | Backend, nghiệp vụ |
 | Lê Việt Anh | Frontend |
-
-## Tài liệu
-
-- [Hướng dẫn chạy và triển khai](docs/trien-khai.md)
