@@ -31,5 +31,6 @@ public interface PhongRepository extends JpaRepository<Phong, Integer> {
     java.util.Optional<Phong> khoaGhi(@Param("id") Integer id);
 
     /** Phòng xét nghiệm của dịch vụ, chưa xóa — chọn phòng ít hàng nhất khi cấp số (BR-17). */
-    List<Phong> findByDichVuIdAndLoaiPhongAndDaXoaFalse(Integer dichVuId, LoaiPhong loaiPhong);
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    List<Phong> findByDichVuIdAndLoaiPhongAndDaXoaFalseOrderByIdAsc(Integer dichVuId, LoaiPhong loaiPhong);
 }

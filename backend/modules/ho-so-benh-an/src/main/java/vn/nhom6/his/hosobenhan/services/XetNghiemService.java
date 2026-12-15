@@ -61,14 +61,24 @@ public class XetNghiemService {
 
     @Transactional(readOnly = true)
     public BenhAnDto.SoPhongXetNghiem soCuaPhong(int phongId) {
-        DanhMucContracts.SoXetNghiem s = danhMuc.soXetNghiem(phongId);
-        return new BenhAnDto.SoPhongXetNghiem(s.phongId(), s.tenPhong(), s.soDangGoi(), s.soLonNhat());
+        return bangSo(danhMuc.soXetNghiem(phongId));
     }
 
-    /** FR-DD-10. */
+    private BenhAnDto.SoPhongXetNghiem bangSo(DanhMucContracts.SoXetNghiem s) {
+        int phongId = s.phongId();
+        List<Integer> cho = xetNghiemRepository.findByPhongIdAndNgayAndDaXoaFalseOrderBySoThuTuAsc(phongId, traCuu.homNay())
+                .stream().filter(x -> x.getTrangThai() == TrangThaiXetNghiem.CHO_THUC_HIEN && x.isDaThanhToan())
+                .map(XetNghiem::getSoThuTu).toList();
+        return new BenhAnDto.SoPhongXetNghiem(s.phongId(), s.tenPhong(), cho.contains(s.soDangGoi()) ? s.soDangGoi() : 0,
+                s.soLonNhat(), cho.stream().filter(n -> n > s.soDangGoi()).limit(5).toList());
+    }
+
     public BenhAnDto.SoPhongXetNghiem goiTiep(int phongId) {
-        DanhMucContracts.SoXetNghiem s = danhMuc.goiTiepXetNghiem(phongId);
-        return new BenhAnDto.SoPhongXetNghiem(s.phongId(), s.tenPhong(), s.soDangGoi(), s.soLonNhat());
+        var cho = bangSo(danhMuc.khoaSoXetNghiem(phongId)).cacSoTiepTheo();
+        if (cho.isEmpty()) {
+            throw new Loi("HET_LUOT", "Không còn số đã thanh toán chờ gọi.").ngoaiLe();
+        }
+        return bangSo(danhMuc.goiTiepXetNghiem(phongId, cho.getFirst()));
     }
 
     /** FR-DD-11: nhận (CHO_THUC_HIEN → DANG_THUC_HIEN) chỉ khi đã thanh toán. */

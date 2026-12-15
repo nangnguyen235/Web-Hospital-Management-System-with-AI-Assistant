@@ -66,6 +66,11 @@ public class HoSoBenhAnController {
         return khamService.chiDinh(id, r);
     }
 
+    @PostMapping("/benh-an/{id}/xet-nghiem/nhieu")
+    public List<BenhAnDto.XetNghiem> chiDinhNhieu(@PathVariable long id, @Valid @RequestBody BenhAnDto.ChiDinhNhieu r) {
+        return khamService.chiDinhNhieu(id, r);
+    }
+
     @DeleteMapping("/xet-nghiem/{id}")
     public ResponseEntity<Void> xoaXetNghiem(@PathVariable long id) {
         khamService.xoaXetNghiem(id);

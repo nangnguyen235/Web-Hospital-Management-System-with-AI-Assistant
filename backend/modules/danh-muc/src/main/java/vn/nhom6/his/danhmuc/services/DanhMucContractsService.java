@@ -75,34 +75,42 @@ public class DanhMucContractsService implements DanhMucContracts {
     @Transactional
     public SoXetNghiem capSoXetNghiem(int dichVuId) {
         LocalDate homNay = LocalDate.now(clock);
-        java.util.List<Phong> ds = phongRepository.findByDichVuIdAndLoaiPhongAndDaXoaFalse(dichVuId, LoaiPhong.PHONG_XET_NGHIEM);
+        java.util.List<Phong> ds = phongRepository.findByDichVuIdAndLoaiPhongAndDaXoaFalseOrderByIdAsc(dichVuId, LoaiPhong.PHONG_XET_NGHIEM);
         if (ds.isEmpty()) {
             throw new Loi("KHONG_CO_PHONG_XN", "Chưa có phòng xét nghiệm cho dịch vụ này.").ngoaiLe();
         }
         ds.forEach(p -> datLaiNeuSangNgay(p, homNay));
         Phong p = ds.stream().min(java.util.Comparator.comparingInt(Phong::getSoXnLonNhat)).orElseThrow();
-        Phong khoa = phongRepository.khoaGhi(p.getId()).orElseThrow();
-        datLaiNeuSangNgay(khoa, homNay);
-        khoa.setSoXnLonNhat(khoa.getSoXnLonNhat() + 1);
-        return so(khoa, khoa.getSoXnLonNhat());
+        p.setSoXnLonNhat(p.getSoXnLonNhat() + 1);
+        return so(p, p.getSoXnLonNhat());
     }
 
     @Override
     @Transactional
-    public SoXetNghiem goiTiepXetNghiem(int phongId) {
+    public SoXetNghiem khoaSoXetNghiem(int phongId) {
+        Phong p = phongRepository.khoaGhi(phongId)
+                .filter(x -> !x.isDaXoa() && x.getLoaiPhong() == LoaiPhong.PHONG_XET_NGHIEM)
+                .orElseThrow(() -> Loi.khongTimThay("phòng").ngoaiLe());
+        datLaiNeuSangNgay(p, LocalDate.now(clock));
+        return so(p, p.getSoXnDangGoi());
+    }
+
+    @Override
+    @Transactional
+    public SoXetNghiem goiTiepXetNghiem(int phongId, int so) {
         Phong p = phongRepository.khoaGhi(phongId).orElseThrow(() -> Loi.khongTimThay("phòng").ngoaiLe());
         datLaiNeuSangNgay(p, LocalDate.now(clock));
-        if (p.getSoXnDangGoi() >= p.getSoXnLonNhat()) {
+        if (so <= p.getSoXnDangGoi() || so > p.getSoXnLonNhat()) {
             throw new Loi("HET_LUOT", "Đã gọi tới số cuối cùng của phòng.").ngoaiLe();
         }
-        p.setSoXnDangGoi(Math.min(p.getSoXnDangGoi() + 5, p.getSoXnLonNhat()));
+        p.setSoXnDangGoi(so);
         return so(p, p.getSoXnDangGoi());
     }
 
     @Override
     @Transactional
     public SoXetNghiem soXetNghiem(int phongId) {
-        Phong p = phongRepository.findById(phongId).orElseThrow(() -> Loi.khongTimThay("phòng").ngoaiLe());
+        Phong p = phongRepository.findById(phongId).filter(x -> !x.isDaXoa() && x.getLoaiPhong() == LoaiPhong.PHONG_XET_NGHIEM).orElseThrow(() -> Loi.khongTimThay("phòng").ngoaiLe());
         if (p.getNgayDemXn() == null || !p.getNgayDemXn().equals(LocalDate.now(clock))) {
             return new SoXetNghiem(p.getId(), p.getTenPhong(), 0, 0, 0);
         }

@@ -1,7 +1,8 @@
 package vn.nhom6.his.lichkham.services;
 
 import java.util.List;
-import java.util.stream.IntStream;
+import org.springframework.data.domain.PageRequest;
+import vn.nhom6.his.lichkham.repository.PhieuDatKhamRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,7 +19,7 @@ import vn.nhom6.his.shared.kernel.Loi;
 @Transactional(readOnly = true)
 public class SoDangGoiService {
 
-    public static final int SO_MOI_LAN_GOI = 5;
+    private final PhieuDatKhamRepository phieuRepository;
 
     private final LichKhamBacSiRepository lichKhamRepository;
     private final DanhMucContracts danhMuc;
@@ -27,16 +28,10 @@ public class SoDangGoiService {
         LichKhamBacSi lich = lichKhamRepository.findByIdAndDaXoaFalse(lichKhamId)
                 .orElseThrow(() -> Loi.khongTimThay("lịch khám").ngoaiLe());
         PhongInfo phong = danhMuc.layPhong(lich.getPhongId()).orElse(null);
-        return new SoDangGoiDto(lich.getId(), lich.getSoDangGoi(), cacSoVuaGoi(lich.getSoDangGoi()),
+        int moc = lich.getSoDangGoi();
+        int hienTai = moc > 0 && !phieuRepository.choGoi(lichKhamId, moc).isEmpty() ? moc : 0;
+        return new SoDangGoiDto(lich.getId(), hienTai, hienTai == 0 ? List.of() : List.of(hienTai),
+                phieuRepository.soCho(lichKhamId, moc, PageRequest.of(0, 5)),
                 phong == null ? "" : phong.tenPhong(), phong == null ? "" : phong.tenKhoa(), lich.getNgay(), lich.getBuoi());
-    }
-
-    /** 5 số cuối cùng đã gọi (tới {@code soDangGoi}). */
-    static List<Integer> cacSoVuaGoi(int soDangGoi) {
-        if (soDangGoi <= 0) {
-            return List.of();
-        }
-        int tu = Math.max(1, soDangGoi - SO_MOI_LAN_GOI + 1);
-        return IntStream.rangeClosed(tu, soDangGoi).boxed().toList();
     }
 }

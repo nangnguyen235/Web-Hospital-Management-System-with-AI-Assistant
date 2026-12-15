@@ -121,6 +121,13 @@ public class KhamService {
                 && lich.get(x.getLichKhamId()).khoaId() == l.khoaId()).toList());
     }
 
+    /** Một giao dịch cho cả nhóm, khóa phòng theo thứ tự dịch vụ thống nhất. */
+    @Transactional
+    public List<BenhAnDto.XetNghiem> chiDinhNhieu(long id, BenhAnDto.ChiDinhNhieu r) {
+        return r.dichVuIds().stream().distinct().sorted()
+                .map(dv -> chiDinh(id, new BenhAnDto.ChiDinh(dv, r.ghiChu()))).toList();
+    }
+
     /** BR-17: dịch vụ XET_NGHIEM; DanhMuc chọn phòng ít hàng nhất và cấp số; chưa thanh toán. */
     public BenhAnDto.XetNghiem chiDinh(long benhAnId, BenhAnDto.ChiDinh r) {
         BenhAn b = cuaToi(benhAnId);

@@ -70,12 +70,17 @@ public interface PhieuDatKhamRepository extends JpaRepository<PhieuDatKham, Long
     @Query("select coalesce(max(p.soThuTu), 0) from PhieuDatKham p, KhungGio k where p.khungGioId = k.id and k.lichKhamId = :lich and p.daXoa = false")
     int soLonNhat(@Param("lich") Long lichKhamId);
 
-    /** Phiếu đã xác nhận có số trong (tu, den] của lịch — để thông báo đến lượt. */
     @Query("""
-            select p from PhieuDatKham p, KhungGio k where p.khungGioId = k.id and k.lichKhamId = :lich and p.daXoa = false
-              and p.soThuTu > :tu and p.soThuTu <= :den order by p.soThuTu
+            select p.soThuTu from PhieuDatKham p, KhungGio k where p.khungGioId = k.id and k.lichKhamId = :lich
+              and p.daXoa = false and p.daHuy = false and p.benhAnId is null and p.soThuTu > :tu order by p.soThuTu
             """)
-    List<PhieuDatKham> trongKhoangSo(@Param("lich") Long lichKhamId, @Param("tu") int tu, @Param("den") int den);
+    List<Integer> soCho(@Param("lich") Long lich, @Param("tu") int tu, org.springframework.data.domain.Pageable page);
+
+    @Query("""
+            select p from PhieuDatKham p, KhungGio k where p.khungGioId = k.id and k.lichKhamId = :lich
+              and p.daXoa = false and p.daHuy = false and p.benhAnId is null and p.soThuTu = :so
+            """)
+    List<PhieuDatKham> choGoi(@Param("lich") Long lich, @Param("so") int so);
 
     /** Lịch còn phiếu đã thanh toán hoặc đang giữ chỗ (BR-07 — không xóa lịch). */
     @Query("""

@@ -258,13 +258,18 @@ class HanhTrinhKhamTests extends TichHopCoSo {
         pool.shutdown();
         assertThat(ketQua).containsExactlyInAnyOrder(200, 409);
 
-        // --- Gọi tiếp 5 số → thông báo "Đến lượt khám" (FR-DD-07, BR-15) ---
+        // --- Gọi từng số, bỏ qua chỗ trống → thông báo "Đến lượt khám" (FR-DD-07, BR-15) ---
         postJson("/api/lich-kham/" + lichSang + "/goi-tiep", dd, null).andExpect(status().isOk())
-                .andExpect(jsonPath("$.soDangGoi").value(4));
+                .andExpect(jsonPath("$.soDangGoi").value(1));
+        getJson("/api/lich-kham/" + lichSang + "/so-dang-goi", null)
+                .andExpect(jsonPath("$.cacSoTiepTheo").value(org.hamcrest.Matchers.contains(3, 4)));
+        for (int so : List.of(3, 4)) {
+            postJson("/api/lich-kham/" + lichSang + "/goi-tiep", dd, null).andExpect(jsonPath("$.soDangGoi").value(so));
+        }
         postJson("/api/lich-kham/" + lichSang + "/goi-tiep", dd, null).andExpect(jsonPath("$.title").value("HET_LUOT"));
         await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> getJson("/api/nguoi-dung/thong-bao", (String) a[0])
                 .andExpect(jsonPath("$.items[0].tieuDe").value("Đến lượt khám bệnh của bạn")));
-        getJson("/api/lich-kham/" + lichSang + "/so-dang-goi", null).andExpect(jsonPath("$.cacSoVuaGoi.length()").value(4));
+        getJson("/api/lich-kham/" + lichSang + "/so-dang-goi", null).andExpect(jsonPath("$.cacSoTiepTheo.length()").value(0));
 
         // --- Tiếp nhận A bằng CCCD (FR-DD-03…05, BR-13) ---
         getJson("/api/ho-so-benh-an/tiep-nhan/kiem-tra?maPhieu=" + maPhieuA + "&phongId=" + phongXn, dd)
@@ -285,6 +290,10 @@ class HanhTrinhKhamTests extends TichHopCoSo {
         putJson("/api/ho-so-benh-an/benh-an/" + benhAn, bs,
                 "{\"trieuChung\":\"Sốt 38,5 độ\",\"chanDoan\":\"Viêm họng cấp\",\"ngayTaiKham\":\"%s\"}".formatted(ngay.plusDays(7)))
                 .andExpect(jsonPath("$.chanDoan").value("Viêm họng cấp"));
+        // Chỉ định nhóm lỗi ở dịch vụ cuối phải hoàn tác cả số đã cấp cho dịch vụ đầu.
+        postJson("/api/ho-so-benh-an/benh-an/" + benhAn + "/xet-nghiem/nhieu", bs,
+                "{\"dichVuIds\":[%d,2147483647]}".formatted(dvXn))
+                .andExpect(jsonPath("$.title").value("DICH_VU_KHONG_HOP_LE"));
         ResultActions xn = postJson("/api/ho-so-benh-an/benh-an/" + benhAn + "/xet-nghiem", bs,
                 "{\"dichVuId\":%d,\"ghiChu\":\"Nhịn ăn\"}".formatted(dvXn)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.phongId").value(phongXn)).andExpect(jsonPath("$.soThuTu").value(1));
@@ -306,6 +315,8 @@ class HanhTrinhKhamTests extends TichHopCoSo {
         ipn(gdXn, 81_500, true).andExpect(jsonPath("$.RspCode").value("00"));
         await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> getJson("/api/ho-so-benh-an/xet-nghiem/ma/" + maXn, (String) a[0])
                 .andExpect(jsonPath("$.daThanhToan").value(true)));
+        getJson("/api/ho-so-benh-an/xet-nghiem/phong/" + phongXn + "/so", null)
+                .andExpect(jsonPath("$.cacSoTiepTheo[0]").value(1)).andExpect(jsonPath("$.hoTen").doesNotExist());
         postJson("/api/ho-so-benh-an/xet-nghiem/phong/" + phongXn + "/goi-tiep", dd, null).andExpect(jsonPath("$.soDangGoi").value(1));
         postJson("/api/ho-so-benh-an/xet-nghiem/" + xnId + "/nhan", dd, null).andExpect(jsonPath("$.trangThai").value("DANG_THUC_HIEN"));
         // File kết quả lên R2 (FR-DD-11, NFR-04): sai định dạng bị từ chối, pdf thì lưu object key
