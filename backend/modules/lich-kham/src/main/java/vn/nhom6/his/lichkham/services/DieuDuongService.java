@@ -37,6 +37,7 @@ public class DieuDuongService {
     private final LichKhamTraCuu traCuu;
     private final ApplicationEventPublisher events;
     private final CurrentUser currentUser;
+    private final SoDangGoiService bangSo;
 
     /** BR-15: gọi một phiếu còn chờ; khóa dòng lịch; phát LuotKhamDaGoi để thông báo. */
     @Transactional
@@ -48,14 +49,13 @@ public class DieuDuongService {
         }
         int lonNhat = phieuRepository.soLonNhat(l.getId());
         int cu = l.getSoDangGoi();
-        int moi = phieuRepository.soCho(l.getId(), cu, org.springframework.data.domain.PageRequest.of(0, 1))
-                .stream().findFirst().orElseThrow(() -> new Loi("HET_LUOT", "Không còn số chờ gọi.").ngoaiLe());
+        PhieuDatKham phieu = bangSo.hangDoi(l.getId(), cu + 1).stream().findFirst()
+                .orElseThrow(() -> new Loi("HET_LUOT", "Không còn số chờ gọi.").ngoaiLe());
+        int moi = phieu.getSoThuTu();
         l.setSoDangGoi(moi);
-        List<PhieuDatKham> vuaGoi = phieuRepository.choGoi(l.getId(), moi);
         String tenPhong = danhMuc.layPhong(l.getPhongId()).map(PhongInfo::tenPhong).orElse("");
-        events.publishEvent(new LuotKhamDaGoiIntegrationEvent(l.getId(), tenPhong, vuaGoi.stream()
-                .filter(p -> !p.isDaHuy())
-                .map(p -> new LuotKhamDaGoiIntegrationEvent.SoDaGoi(p.getHoSoId(), p.getSoThuTu())).toList()));
+        events.publishEvent(new LuotKhamDaGoiIntegrationEvent(l.getId(), tenPhong,
+                List.of(new LuotKhamDaGoiIntegrationEvent.SoDaGoi(phieu.getHoSoId(), moi))));
         return new LichKhamDto.GoiTiep(l.getId(), moi, lonNhat, List.of(moi));
     }
 

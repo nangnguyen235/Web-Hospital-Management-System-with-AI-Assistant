@@ -31,6 +31,7 @@ export interface SoDangGoi {
   lichKhamId: number
   soDangGoi: number
   cacSoVuaGoi: number[]
+  cacSoTiepTheo: number[]
   tenPhong: string
   tenKhoa: string
   ngay: string

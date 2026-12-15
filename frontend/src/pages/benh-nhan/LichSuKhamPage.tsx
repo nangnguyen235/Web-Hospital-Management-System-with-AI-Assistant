@@ -12,6 +12,7 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useSnackbar } from 'notistack'
 import { useCallback, useEffect, useState } from 'react'
+import { InDonThuoc, InXetNghiem } from '../../components/General/InPhieu'
 import BangDonThuoc from '../../components/General/BangDonThuoc'
 import BangXetNghiem from '../../components/General/BangXetNghiem'
 import ChonHoSo from '../../components/General/ChonHoSo'
@@ -120,7 +121,8 @@ export default function LichSuKhamPage() {
               <Typography>Ngày tái khám: {hienNgay(ba.ngayTaiKham)}</Typography>
               <Box>
                 <Typography sx={{ fontWeight: 700, mb: 1 }}>Xét nghiệm</Typography>
-                <BangXetNghiem
+                <InXetNghiem ds={ba.xetNghiem} hoTen={ba.hoTen} />
+                <BangXetNghiem hoTen={ba.hoTen}
                   ds={ba.xetNghiem}
                   thaoTac={(x) =>
                     !x.daThanhToan && (
@@ -133,6 +135,7 @@ export default function LichSuKhamPage() {
               </Box>
               <Box>
                 <Typography sx={{ fontWeight: 700, mb: 1 }}>Đơn thuốc</Typography>
+                <InDonThuoc ba={ba} />
                 <BangDonThuoc don={ba.donThuoc} />
               </Box>
               {ba.trangThai === 'DA_KHAM' && !ba.daDanhGia && (

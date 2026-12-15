@@ -319,6 +319,8 @@ class HanhTrinhKhamTests extends TichHopCoSo {
                 .andExpect(jsonPath("$.cacSoTiepTheo[0]").value(1)).andExpect(jsonPath("$.hoTen").doesNotExist());
         postJson("/api/ho-so-benh-an/xet-nghiem/phong/" + phongXn + "/goi-tiep", dd, null).andExpect(jsonPath("$.soDangGoi").value(1));
         postJson("/api/ho-so-benh-an/xet-nghiem/" + xnId + "/nhan", dd, null).andExpect(jsonPath("$.trangThai").value("DANG_THUC_HIEN"));
+        getJson("/api/ho-so-benh-an/xet-nghiem/phong/" + phongXn + "/so", null)
+                .andExpect(jsonPath("$.soDangGoi").value(0));
         // File kết quả lên R2 (FR-DD-11, NFR-04): sai định dạng bị từ chối, pdf thì lưu object key
         mvc.perform(multipart("/api/ho-so-benh-an/xet-nghiem/" + xnId + "/hoan-tat")
                         .file(new MockMultipartFile("file", "kq.gif", "image/gif", new byte[]{1, 2, 3}))
@@ -368,6 +370,11 @@ class HanhTrinhKhamTests extends TichHopCoSo {
         await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> getJson("/api/lich-kham/phieu/giao-dich/" + gdQuay, dd)
                 .andExpect(jsonPath("$[0].trangThai").value("DA_TIEP_NHAN"))
                 .andExpect(jsonPath("$[0].soThuTu").value(2))); // BR-14: khung còn chỗ sớm nhất (08:00 — lượt cũ của B đã nhả, so_bat_dau 2)
+
+        postJson("/api/ho-so-benh-an/benh-an/" + benhAn + "/xet-nghiem/nhieu", bs,
+                "{\"dichVuIds\":[%d,%d]}".formatted(dvXn, dvXn))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].soThuTu").value(2));
 
         // --- Admin: thống kê, giao dịch, lịch (FR-AD-01, 09, 10) ---
         getJson("/api/thong-ke/admin?tu=" + ngay + "&den=" + ngay, ad).andExpect(status().isOk())

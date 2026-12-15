@@ -14,26 +14,32 @@ import { layThongBaoLoi } from '../../services/api'
 import { lichKhamApi, TEN_BUOI, type SoDangGoi } from '../../services/lichKham'
 import { GRADIENT } from '../../theme'
 
-/** FR-DD-07, BR-15: "Gọi tiếp" 5 số của lịch phòng hôm nay; thông báo đến lượt gửi qua sự kiện LuotKhamDaGoi. */
+/** FR-DD-07, BR-15: "Gọi tiếp" từng số của lịch phòng hôm nay; thông báo đến lượt gửi qua sự kiện LuotKhamDaGoi. */
 export default function SoThuTuPage() {
   const { enqueueSnackbar } = useSnackbar()
   const { phong, chonPhong, lich, lichId, setLichId } = useLichHomNayCuaPhong()
   const [so, setSo] = useState<SoDangGoi | null>(null)
-  const [soLonNhat, setSoLonNhat] = useState<number | null>(null)
+  const [dangGoi, setDangGoi] = useState(false)
 
   useEffect(() => {
-    if (lichId === '') return
-    lichKhamApi.soDangGoi(lichId).then(setSo).catch(() => undefined)
-  }, [lichId])
+    if (lichId === '' || dangGoi) return
+    let huy = false
+    const tai = () => lichKhamApi.soDangGoi(lichId).then(d => !huy && setSo(d)).catch(() => !huy && setSo(null))
+    tai()
+    const timer = window.setInterval(tai, 5000)
+    return () => { huy = true; window.clearInterval(timer) }
+  }, [lichId, dangGoi])
 
   const goiTiep = async () => {
-    if (lichId === '') return
+    if (lichId === '' || dangGoi) return
+    setDangGoi(true)
+    setSo(null)
     try {
-      const kq = await lichKhamApi.goiTiep(lichId)
-      setSoLonNhat(kq.soLonNhat)
-      setSo((s) => (s ? { ...s, soDangGoi: kq.soDangGoi, cacSoVuaGoi: kq.cacSoVuaGoi } : s))
+      await lichKhamApi.goiTiep(lichId)
     } catch (e) {
       enqueueSnackbar(layThongBaoLoi(e), { variant: 'error' })
+    } finally {
+      setDangGoi(false)
     }
   }
 
@@ -52,7 +58,6 @@ export default function SoThuTuPage() {
           <TextField select label="Lịch khám hôm nay" value={lichId} onChange={(e) => {
               setLichId(Number(e.target.value))
               setSo(null)
-              setSoLonNhat(null)
             }} sx={{ minWidth: 300 }} disabled={lich.length === 0}
             helperText={phong && lich.length === 0 ? 'Phòng không có lịch khám hôm nay' : ' '}>
             {lich.map((l) => (
@@ -70,12 +75,11 @@ export default function SoThuTuPage() {
             {so.soDangGoi > 0 ? so.soDangGoi : '--'}
           </Typography>
           <Typography color="text.secondary" sx={{ mb: 3 }}>
-            Vừa gọi: {so.cacSoVuaGoi.length ? so.cacSoVuaGoi.join(', ') : 'chưa gọi'}
-            {soLonNhat != null && ` · số lớn nhất đã cấp: ${soLonNhat}`}
+            Tiếp theo: {so.cacSoTiepTheo?.join(', ') || 'chưa có số chờ'}
           </Typography>
           <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center' }}>
-            <Button size="large" variant="contained" onClick={goiTiep} sx={{ background: GRADIENT.nut, fontWeight: 700, px: 6 }}>
-              Gọi tiếp 5 số
+            <Button size="large" variant="contained" disabled={dangGoi || !so.cacSoTiepTheo?.length} onClick={goiTiep} sx={{ background: GRADIENT.nut, fontWeight: 700, px: 6 }}>
+              Gọi số tiếp theo
             </Button>
             <Button size="large" variant="outlined" href={`/man-hinh-so/${so.lichKhamId}`} target="_blank">
               Mở màn hình số

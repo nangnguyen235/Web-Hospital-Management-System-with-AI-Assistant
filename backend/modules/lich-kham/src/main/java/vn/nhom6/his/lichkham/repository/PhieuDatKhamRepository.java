@@ -71,16 +71,10 @@ public interface PhieuDatKhamRepository extends JpaRepository<PhieuDatKham, Long
     int soLonNhat(@Param("lich") Long lichKhamId);
 
     @Query("""
-            select p.soThuTu from PhieuDatKham p, KhungGio k where p.khungGioId = k.id and k.lichKhamId = :lich
-              and p.daXoa = false and p.daHuy = false and p.benhAnId is null and p.soThuTu > :tu order by p.soThuTu
-            """)
-    List<Integer> soCho(@Param("lich") Long lich, @Param("tu") int tu, org.springframework.data.domain.Pageable page);
-
-    @Query("""
             select p from PhieuDatKham p, KhungGio k where p.khungGioId = k.id and k.lichKhamId = :lich
-              and p.daXoa = false and p.daHuy = false and p.benhAnId is null and p.soThuTu = :so
+              and p.daXoa = false and p.daHuy = false and p.soThuTu >= :tu order by p.soThuTu
             """)
-    List<PhieuDatKham> choGoi(@Param("lich") Long lich, @Param("so") int so);
+    List<PhieuDatKham> choGoi(@Param("lich") Long lich, @Param("tu") int tu);
 
     /** Lịch còn phiếu đã thanh toán hoặc đang giữ chỗ (BR-07 — không xóa lịch). */
     @Query("""

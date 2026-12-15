@@ -7,7 +7,7 @@ import Tabs from '@mui/material/Tabs'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useSnackbar } from 'notistack'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import BangXetNghiem from '../../components/General/BangXetNghiem'
 import ChonPhong from '../../components/General/ChonPhong'
 import DialogForm from '../../components/General/DialogForm'
@@ -20,7 +20,7 @@ import { GRADIENT } from '../../theme'
 const DUOI_TEP = '.pdf,.jpg,.jpeg,.png'
 const TOI_DA_MB = 10
 
-/** FR-DD-09…11, BR-17: danh sách hôm nay theo trạng thái, gọi tiếp 5 số, nhận (chỉ khi đã trả), hoàn tất + file lên R2. */
+/** FR-DD-09…11, BR-17: danh sách hôm nay theo trạng thái, gọi từng số, nhận (chỉ khi đã trả), hoàn tất + file lên R2. */
 export default function PhongXetNghiemPage() {
   const { enqueueSnackbar } = useSnackbar()
   const [phong, setPhong] = useState<Phong | null>(null)
@@ -32,12 +32,24 @@ export default function PhongXetNghiemPage() {
 
   const loi = useCallback((e: unknown) => enqueueSnackbar(layThongBaoLoi(e), { variant: 'error' }), [enqueueSnackbar])
 
+  const lanTai = useRef(0)
   const tai = useCallback(() => {
     if (!phong) return
-    hoSoBenhAnApi.xetNghiemCuaPhong(phong.id, trangThai).then((d) => setDs([...d].sort((a, b) => a.soThuTu - b.soThuTu))).catch(loi)
-    hoSoBenhAnApi.soPhong(phong.id).then(setSo).catch(() => undefined)
+    const lan = ++lanTai.current
+    Promise.all([hoSoBenhAnApi.xetNghiemCuaPhong(phong.id, trangThai), hoSoBenhAnApi.soPhong(phong.id)])
+      .then(([ds, bang]) => {
+        if (lan !== lanTai.current) return
+        setDs(ds)
+        setSo(bang)
+      }).catch(e => { if (lan === lanTai.current) loi(e) })
   }, [phong, trangThai, loi])
-  useEffect(tai, [tai])
+  const huyTai = useCallback(() => { lanTai.current++ }, [])
+  useEffect(() => {
+    tai()
+    const timer = window.setInterval(tai, 5000)
+    return () => { huyTai(); window.clearInterval(timer) }
+  }, [tai, huyTai])
+  const [dangGoi, setDangGoi] = useState(false)
 
   const chay = async (viec: () => Promise<unknown>) => {
     try {
@@ -69,19 +81,30 @@ export default function PhongXetNghiemPage() {
     <>
       <PageHeader tieuDe="Phòng xét nghiệm" />
       <Paper elevation={2} sx={{ p: 2.5, mb: 3, display: 'flex', gap: 3, alignItems: 'center', flexWrap: 'wrap' }}>
-        <ChonPhong loai="PHONG_XET_NGHIEM" onChon={setPhong} />
-        {so && (
+        <ChonPhong loai="PHONG_XET_NGHIEM" onChon={p => { setPhong(p); setDs(null); setSo(null) }} />
+        {so && phong?.id === so.phongId && (
           <>
             <Typography>
-              Số đang gọi: <b style={{ fontSize: 28 }}>{so.soDangGoi || '--'}</b> / {so.soLonNhat}
+              Số đang gọi: <b style={{ fontSize: 28 }}>{so.soDangGoi || '--'}</b> · Tiếp theo: {so.cacSoTiepTheo?.join(', ') || 'chưa có số đã thanh toán'}
             </Typography>
-            <Button variant="contained" onClick={() => phong && chay(() => hoSoBenhAnApi.goiTiepXetNghiem(phong.id))} sx={{ background: GRADIENT.nut, fontWeight: 700 }}>
-              Gọi tiếp 5 số
+            <Button variant="contained" disabled={dangGoi || !so.cacSoTiepTheo?.length} onClick={async () => {
+              setDangGoi(true)
+              const lan = ++lanTai.current
+              try {
+                const bang = await hoSoBenhAnApi.goiTiepXetNghiem(phong.id)
+                if (lan === lanTai.current) setSo(bang)
+              } catch (e) { loi(e) }
+              setDangGoi(false)
+            }} sx={{ background: GRADIENT.nut, fontWeight: 700 }}>
+              Gọi số tiếp theo
+            </Button>
+            <Button variant="outlined" href={`/man-hinh-so/xet-nghiem/${phong.id}`} target="_blank">
+              Mở màn hình số
             </Button>
           </>
         )}
       </Paper>
-      <Tabs value={trangThai} onChange={(_, v) => setTrangThai(v)} sx={{ mb: 2 }}>
+      <Tabs value={trangThai} onChange={(_, v) => { setDs(null); setTrangThai(v) }} sx={{ mb: 2 }}>
         {(Object.keys(TEN_TRANG_THAI_XN) as TrangThaiXetNghiem[]).map((t) => (
           <Tab key={t} value={t} label={TEN_TRANG_THAI_XN[t]} />
         ))}

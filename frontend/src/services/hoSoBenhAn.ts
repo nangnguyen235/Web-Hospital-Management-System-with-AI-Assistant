@@ -166,6 +166,7 @@ export interface SoPhongXetNghiem {
   tenPhong: string
   soDangGoi: number
   soLonNhat: number
+  cacSoTiepTheo: number[]
 }
 
 export interface NhacThuoc {
@@ -220,6 +221,8 @@ export const hoSoBenhAnApi = {
     api.put<BenhAn>(`${goc}/benh-an/${id}`, { ...body, ngayTaiKham: body.ngayTaiKham || null }).then((r) => r.data),
   hoanTat: (id: number) => api.post<BenhAn>(`${goc}/benh-an/${id}/hoan-tat`).then((r) => r.data),
   lichSuTrongKhoa: (id: number) => api.get<LichSu[]>(`${goc}/benh-an/${id}/lich-su`).then((r) => r.data),
+  chiDinhNhieu: (id: number, dichVuIds: number[], ghiChu: string) =>
+    api.post<XetNghiem[]>(`${goc}/benh-an/${id}/xet-nghiem/nhieu`, { dichVuIds, ghiChu }).then((r) => r.data),
   chiDinh: (id: number, dichVuId: number, ghiChu: string) =>
     api.post<XetNghiem>(`${goc}/benh-an/${id}/xet-nghiem`, { dichVuId, ghiChu }).then((r) => r.data),
   xoaXetNghiem: (id: number) => api.delete(`${goc}/xet-nghiem/${id}`),

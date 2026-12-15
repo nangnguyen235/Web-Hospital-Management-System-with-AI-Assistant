@@ -12,6 +12,9 @@ public interface HoSoBenhAnContracts {
      */
     long taoBenhAnChoPhieu(long phieuDatKhamId, long lichKhamId, long benhNhanId, long hoSoId);
 
+    /** Phiếu đã được bác sĩ nhận khám hoặc hoàn tất, loại khỏi hàng đợi. */
+    List<Long> phieuDaNhanKham(long lichKhamId);
+
     /** Lịch sử khám của bệnh nhân (Admin xem chi tiết bệnh nhân — FR-AD-08). */
     List<LichSuKham> lichSuCuaBenhNhan(long benhNhanId);
 

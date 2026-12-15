@@ -1,3 +1,4 @@
+import { InPhieuKham } from '../../components/General/InPhieu'
 import AddRoundedIcon from '@mui/icons-material/AddRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
@@ -160,6 +161,7 @@ export default function QuayPage() {
               <Alert severity={phieu.daThanhToan ? 'success' : 'info'} sx={{ mt: 2 }}>
                 Mã phiếu <b>{phieu.phieu.maPhieu}</b> · {phieu.phieu.gioBatDau} - {phieu.phieu.gioKetThuc}
                 {phieu.daThanhToan ? ` · Số thứ tự ${phieu.phieu.soThuTu}` : ' · chờ khách thanh toán'}
+                {phieu.daThanhToan && <InPhieuKham p={phieu.phieu} />}
               </Alert>
             )}
           </Paper>
