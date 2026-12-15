@@ -3,51 +3,30 @@ import Typography from '@mui/material/Typography'
 import { Outlet, useLocation } from 'react-router-dom'
 import ChuyenTrang from '../components/General/ChuyenTrang'
 import Logo from '../components/General/Logo'
-import { GRADIENT, hoatCanh } from '../theme'
+import { hoatCanh } from '../theme'
 
-/** Trang đăng nhập/đăng ký kiểu TheDuck: chia đôi, trái là ảnh/khẩu hiệu, phải là form. */
 export default function LogoLayout() {
   const { pathname } = useLocation()
   return (
-    <Box sx={{ minHeight: '100vh', display: 'flex' }}>
+    <Box sx={{ minHeight: '100dvh', display: 'flex', bgcolor: 'white' }}>
       <Box
         sx={{
           position: 'relative',
           overflow: 'hidden',
-          flex: 1.3,
-          display: { xs: 'none', md: 'flex' },
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          p: 5,
-          color: '#fff',
-          background: GRADIENT.hero,
-          clipPath: 'polygon(0 0, 100% 0, 92% 100%, 0 100%)',
-          // Hai mảng sáng tĩnh tạo chiều sâu (không chuyển động liên tục)
-          '&::before, &::after': { content: '""', position: 'absolute', borderRadius: '50%', bgcolor: 'rgba(255,255,255,0.12)' },
-          '&::before': { width: 420, height: 420, top: -140, right: -60 },
-          '&::after': { width: 260, height: 260, bottom: -80, left: -60 },
+          flex: 1, display: { xs: 'none', md: 'flex' },
+          alignItems: 'flex-end', p: 6, m: 2.5, borderRadius: 4, color: 'white',
+          background: 'linear-gradient(0deg, #083543ee, #08354300 52%), url(/thehos-family.webp) 68% center / cover',
         }}
       >
-        <Box sx={{ position: 'relative', animation: hoatCanh('hienRa') }}>
-          <Logo bienThe="sang" coKhauHieu={false} coChu={30} />
+        <Box sx={{ maxWidth: 460, animation: hoatCanh('hienRa') }}>
+          <Typography variant="h4" sx={{ mb: 2 }}>Chăm sóc sức khỏe cho cả gia đình</Typography>
+          <Typography>Quản lý lịch khám, đơn thuốc và kết quả xét nghiệm của bạn và người thân tại TheHos.</Typography>
         </Box>
-        <Box sx={{ position: 'relative', maxWidth: 460, animation: hoatCanh('truotPhai', 600, 150) }}>
-          <Typography sx={{ fontSize: 40, fontStyle: 'italic', fontWeight: 300, lineHeight: 1.3 }}>
-            “Đặt khám trước,
-            <br />
-            đến đúng giờ,
-            <br />
-            không còn xếp hàng chờ đợi.”
-          </Typography>
-        </Box>
-        <Typography sx={{ position: 'relative', opacity: 0.85, animation: hoatCanh('hienRa', 600, 400) }}>
-          Đặt khám trực tuyến · Thanh toán VNPAY · Trợ lý AI
-        </Typography>
       </Box>
-      <Box sx={{ flex: 1, display: 'grid', placeItems: 'center', p: 3, bgcolor: '#fafbfd' }}>
-        <Box sx={{ width: '100%', maxWidth: 440 }}>
-          <Box sx={{ textAlign: 'center', mb: 3 }}>
-            <Logo coChu={44} />
+      <Box sx={{ flex: 1, minWidth: 0, display: 'grid', placeItems: 'center', p: { xs: 2, sm: 4 }, bgcolor: 'white' }}>
+        <Box sx={{ width: '100%', minWidth: 0, maxWidth: 440 }}>
+          <Box sx={{ textAlign: 'center', mb: 4 }}>
+            <Logo coChu={36} />
           </Box>
           <ChuyenTrang khoa={pathname}>
             <Outlet />

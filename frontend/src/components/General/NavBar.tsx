@@ -25,13 +25,13 @@ import Logo from './Logo'
 
 const MENU_CHINH = [
   { nhan: 'Trang chủ', toi: '/' },
-  { nhan: 'Giới thiệu', toi: '/#gioi-thieu' },
-  { nhan: 'Quy trình', toi: '/#quy-trinh' },
-  { nhan: 'Thắc mắc', toi: '/#thac-mac' },
+  { nhan: 'Chuyên khoa', toi: '/#chuyen-khoa' },
+  { nhan: 'Tìm bác sĩ', toi: '/tim-bac-si' },
+  { nhan: 'Hướng dẫn', toi: '/#quy-trinh' },
+  { nhan: 'Hỏi đáp', toi: '/#thac-mac' },
   { nhan: 'Liên hệ', toi: '/#lien-he' },
 ]
 
-/** Header trang công khai kiểu TheDuck: logo trái, menu giữa, nút Đăng nhập / tài khoản phải. */
 export default function NavBar() {
   const { thongTin, hoTen, dangXuat } = useAuth()
   const navigate = useNavigate()
@@ -71,8 +71,9 @@ export default function NavBar() {
         <Toolbar
           disableGutters
           sx={{
-            minHeight: { xs: 64, md: 72 },
-            gap: 2,
+            minHeight: { xs: 68, md: 80 },
+            gap: { xs: 0.5, md: 1.5 },
+            '@media (max-width: 359px)': { '& > a': { zoom: 0.8 }, '& .MuiButton-startIcon': { display: 'none' } },
           }}
         >
           <Logo coChu={30} />
@@ -84,8 +85,9 @@ export default function NavBar() {
                 aria-current={dangXem(m.toi) ? 'page' : undefined}
                 sx={{
                   position: 'relative',
-                  color: MAU.chinh,
-                  fontSize: 17,
+                  color: dangXem(m.toi) ? MAU.chinh : MAU.chu,
+                  fontSize: { md: 14, lg: 15 },
+                  whiteSpace: 'nowrap',
                   fontWeight: 500,
                   textTransform: 'none',
                   // Gạch chân trượt ra từ giữa khi rê chuột hoặc đang ở mục đó
@@ -115,7 +117,7 @@ export default function NavBar() {
               variant="outlined"
               startIcon={<AccountCircleRoundedIcon />}
               onClick={(e) => setAnchor(e.currentTarget)}
-              sx={{ display: { xs: 'none', md: 'inline-flex' }, py: 1.2, px: 2.5, fontWeight: 700 }}
+              sx={{ display: { xs: 'none', md: 'inline-flex' }, maxWidth: { md: 130, lg: 185 }, overflowWrap: 'anywhere' }}
             >
               {hoTen ?? 'Tài khoản'}
             </Button>
@@ -123,12 +125,13 @@ export default function NavBar() {
             <Button
               variant="contained"
               onClick={() => di('/dang-nhap')}
-              sx={{ display: { xs: 'none', md: 'inline-flex' }, background: GRADIENT.dangNhap, py: 1.2, px: 3, fontWeight: 700 }}
+              startIcon={<AccountCircleRoundedIcon />}
+              sx={{ background: GRADIENT.dangNhap, px: { xs: 1.5, sm: 2.5 }, borderRadius: 8, whiteSpace: 'nowrap' }}
             >
               Đăng nhập
             </Button>
           )}
-          <IconButton sx={{ display: { md: 'none' } }} onClick={() => setMoDrawer(true)} aria-label="Mở menu">
+          <IconButton sx={{ display: { md: 'none' }, width: 44, height: 44 }} onClick={() => setMoDrawer(true)} aria-label="Mở menu">
             <MenuRoundedIcon />
           </IconButton>
         </Toolbar>

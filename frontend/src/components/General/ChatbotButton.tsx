@@ -41,8 +41,10 @@ export default function ChatbotButton() {
           onClick={() => setMo((m) => !m)}
           sx={{
             position: 'fixed',
-            right: 24,
-            bottom: 24,
+            right: { xs: 4, sm: 18 },
+            width: { xs: 44, sm: 56 }, height: { xs: 44, sm: 56 },
+            bottom: 'max(20px, env(safe-area-inset-bottom))',
+            boxShadow: '0 8px 24px #00686035', border: '3px solid white',
             color: '#fff',
             background: GRADIENT.dangNhap,
             animation: hoatCanh('phongTo', CHUYEN_DONG.cham, 600),

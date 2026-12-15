@@ -3,13 +3,16 @@ import CreditCardRoundedIcon from '@mui/icons-material/CreditCardRounded'
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded'
 import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded'
 import LocalHospitalRoundedIcon from '@mui/icons-material/LocalHospitalRounded'
+import ChildCareRoundedIcon from '@mui/icons-material/ChildCareRounded'
+import HealingRoundedIcon from '@mui/icons-material/HealingRounded'
+import FaceRoundedIcon from '@mui/icons-material/FaceRounded'
+import HearingRoundedIcon from '@mui/icons-material/HearingRounded'
+import VisibilityRoundedIcon from '@mui/icons-material/VisibilityRounded'
+import PsychologyRoundedIcon from '@mui/icons-material/PsychologyRounded'
+import PregnantWomanRoundedIcon from '@mui/icons-material/PregnantWomanRounded'
 import MedicalServicesRoundedIcon from '@mui/icons-material/MedicalServicesRounded'
-import NotificationsActiveRoundedIcon from '@mui/icons-material/NotificationsActiveRounded'
+import SvgIcon from '@mui/material/SvgIcon'
 import PersonSearchRoundedIcon from '@mui/icons-material/PersonSearchRounded'
-import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded'
-import ScienceRoundedIcon from '@mui/icons-material/ScienceRounded'
-import SmartToyRoundedIcon from '@mui/icons-material/SmartToyRounded'
-import VerifiedUserRoundedIcon from '@mui/icons-material/VerifiedUserRounded'
 import Accordion from '@mui/material/Accordion'
 import AccordionDetails from '@mui/material/AccordionDetails'
 import AccordionSummary from '@mui/material/AccordionSummary'
@@ -26,15 +29,35 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import HienDan from '../../components/General/HienDan'
 import SoDem from '../../components/General/SoDem'
-import { BRAND } from '../../config/brand'
+import MonitorHeartRoundedIcon from '@mui/icons-material/MonitorHeartRounded'
+import AutoAwesomeRoundedIcon from '@mui/icons-material/AutoAwesomeRounded'
 import { danhMucApi, type Khoa } from '../../services/danhMuc'
 import { thongKeApi, type ThongKeTrangChu } from '../../services/thongKe'
-import { CHUYEN_DONG, GRADIENT, hoatCanh, KHI_HOVER, MAU } from '../../theme'
+import { GRADIENT, hoatCanh, KHI_HOVER, MAU } from '../../theme'
 
-const DICH_VU: { icon: ReactNode; tieuDe: string; moTa: string }[] = [
-  { icon: <MedicalServicesRoundedIcon />, tieuDe: 'Đặt khám trực tuyến', moTa: 'Chọn chuyên khoa, bác sĩ, khung giờ và thanh toán VNPAY ngay trên web.' },
-  { icon: <SmartToyRoundedIcon />, tieuDe: 'Trợ lý AI', moTa: 'Mô tả triệu chứng để được gợi ý chuyên khoa phù hợp và đặt khám trong khung chat.' },
-  { icon: <ScienceRoundedIcon />, tieuDe: 'Kết quả xét nghiệm', moTa: 'Thanh toán và xem kết quả, ảnh X-quang trực tuyến, không phải chờ lấy giấy.' },
+const KHOA: Record<string, [ReactNode, string]> = {
+  'Da liễu': [<FaceRoundedIcon />, '#A54F32'],
+  'Mắt': [<VisibilityRoundedIcon />, '#2168A7'],
+  'Ngoại tổng quát': [<HealingRoundedIcon />, MAU.chinh],
+  'Nội tổng quát': [<MedicalServicesRoundedIcon />, MAU.xanh],
+  'Nhi': [<ChildCareRoundedIcon />, '#99600B'],
+  'Sản phụ khoa': [<PregnantWomanRoundedIcon />, '#AF4071'],
+  'Tai Mũi Họng': [<HearingRoundedIcon />, MAU.chinh],
+  'Tim mạch': [<MonitorHeartRoundedIcon />, '#B8384C'],
+  'Thần kinh': [<PsychologyRoundedIcon />, '#6957A8'],
+  'Răng Hàm Mặt': [<SvgIcon><path d="M4 4Q6 1 12 3Q18 1 20 4C23 8 19 12 19 15Q18 22 16 22C13 22 15 14 12 14S11 22 8 22Q6 22 5 15C5 12 1 8 4 4" /></SvgIcon>, '#1571A1'],
+}
+
+function BieuTuongKhoa({ ten }: { ten: string }) {
+  const [icon, mau] = KHOA[ten] ?? [<LocalHospitalRoundedIcon />, MAU.chinh]
+  return <Box sx={{ p: 1.5, borderRadius: 2, display: 'grid', bgcolor: alpha(mau, 0.1), color: mau }}>{icon}</Box>
+}
+
+const DICH_VU = [
+  ['Đặt lịch khám', 'Chọn ngày và giờ', '/dat-kham/chon-ho-so', '0% 0%'],
+  ['Tìm bác sĩ', 'Theo chuyên khoa', '/tim-bac-si', '100% 0%'],
+  ['Phiếu khám', 'Xem số thứ tự', '/tai-khoan/phieu-kham', '0% 100%'],
+  ['Xét nghiệm', 'Tra cứu kết quả', '/tai-khoan/xet-nghiem', '100% 100%'],
 ]
 
 const QUY_TRINH: { icon: ReactNode; tieuDe: string; moTa: string }[] = [
@@ -51,20 +74,14 @@ const THAC_MAC = [
   { hoi: 'Tôi không đặt trước, đến thẳng bệnh viện được không?', dap: 'Được. Điều dưỡng tại quầy sẽ tạo hồ sơ, chọn lịch khám hôm nay và hiện mã QR VNPAY để bạn thanh toán.' },
 ]
 
-const CAM_KET: { icon: ReactNode; nhan: string }[] = [
-  { icon: <VerifiedUserRoundedIcon />, nhan: 'Thanh toán VNPAY an toàn' },
-  { icon: <ScheduleRoundedIcon />, nhan: 'Giữ chỗ 15 phút' },
-  { icon: <NotificationsActiveRoundedIcon />, nhan: 'Báo khi đến lượt khám' },
-]
-
 function TieuDeMuc({ id, tieuDe, phu }: { id?: string; tieuDe: string; phu?: string }) {
   return (
     <Box id={id} sx={{ textAlign: 'center', mb: 5, scrollMarginTop: 110 }}>
       <HienDan>
-        <Typography variant="h4" component="h2" sx={{ fontWeight: 700, color: MAU.chinh, textTransform: 'uppercase', fontSize: { xs: 26, md: 34 } }}>
+        <Typography variant="h4" component="h2" sx={{ fontWeight: 700, color: MAU.chu, fontSize: { xs: 26, md: 34 } }}>
           {tieuDe}
         </Typography>
-        <Box aria-hidden sx={{ width: 64, height: 4, mx: 'auto', mt: 1.5, borderRadius: 2, background: GRADIENT.dangNhap }} />
+        <Box aria-hidden sx={{ width: 48, height: 4, mx: 'auto', mt: 1.5, borderRadius: 2, bgcolor: '#F3B64E' }} />
         {phu && <Typography sx={{ mt: 1.5, color: 'text.secondary' }}>{phu}</Typography>}
       </HienDan>
     </Box>
@@ -87,188 +104,122 @@ export default function TrangChuPage() {
   }, [])
 
   return (
-    <>
-      {/* Hero kiểu TheDuck: nền gradient xanh, chữ in hoa lớn ở giữa; nội dung hiện so le khi vào trang */}
-      <Box
-        sx={{
-          position: 'relative',
-          overflow: 'hidden',
-          minHeight: { xs: 500, md: 620 },
-          display: 'grid',
-          placeItems: 'center',
-          textAlign: 'center',
-          color: '#fff',
-          px: 2,
-          pb: { xs: 8, md: 10 },
-          background: `radial-gradient(circle at 20% 30%, rgba(255,255,255,0.18) 0, transparent 40%), radial-gradient(circle at 80% 70%, rgba(255,255,255,0.12) 0, transparent 45%), ${GRADIENT.hero}`,
-        }}
-      >
-        {/* Vòng tròn trang trí tĩnh */}
-        <Box aria-hidden sx={{ position: 'absolute', width: 520, height: 520, borderRadius: '50%', border: '1px solid rgba(255,255,255,0.18)', top: -200, left: -160 }} />
-        <Box aria-hidden sx={{ position: 'absolute', width: 340, height: 340, borderRadius: '50%', bgcolor: 'rgba(255,255,255,0.08)', bottom: -120, right: -80 }} />
-
-        <Box sx={{ position: 'relative', maxWidth: 840 }}>
-          <Typography
-            component="h1"
-            sx={{ fontSize: { xs: 34, md: 60 }, fontWeight: 400, lineHeight: 1.15, textTransform: 'uppercase', animation: hoatCanh('hienLen', 600) }}
-          >
-            Đặt khám trực tuyến
-            <br />
-            <Box component="span" sx={{ fontWeight: 700 }}>
-              không còn xếp hàng
+    <Box sx={{ bgcolor: 'white' }}>
+      <Box component="section" sx={{ position: 'relative', bgcolor: '#E6F7F3', isolation: 'isolate' }}>
+        <Container maxWidth="lg" sx={{ pt: { xs: 4, md: 9, lg: 10 }, pb: { md: 16 }, textAlign: { xs: 'center', md: 'left' } }}>
+          <Box sx={{ animation: hoatCanh('hienLen'), maxWidth: { xs: 550, md: '48%', lg: '53%' }, mx: { xs: 'auto', md: 0 } }}>
+            <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, color: 'primary.main', fontWeight: 700, fontSize: 13, letterSpacing: '0.12em' }}>
+              <MonitorHeartRoundedIcon /> THEHOS HOSPITAL
             </Box>
-          </Typography>
-          <Typography sx={{ mt: 3, fontSize: { xs: 16, md: 20 }, opacity: 0.95, animation: hoatCanh('hienLen', 600, 150) }}>
-            {BRAND.tenDayDu} — {BRAND.khauHieu}. Chọn bác sĩ, thanh toán VNPAY, theo dõi số thứ tự ngay trên điện thoại.
-          </Typography>
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            spacing={2}
-            sx={{ mt: 4, justifyContent: 'center', animation: hoatCanh('hienLen', 600, 300) }}
-          >
-            <Button
-              size="large"
-              variant="contained"
-              endIcon={<ArrowForwardRoundedIcon />}
-              onClick={() => navigate('/dat-kham/chon-ho-so')}
-              sx={{
-                background: GRADIENT.dangNhap,
-                px: 4,
-                py: 1.5,
-                fontWeight: 700,
-                boxShadow: 4,
-                '& .MuiButton-endIcon': { transition: `transform ${CHUYEN_DONG.vua}ms ${CHUYEN_DONG.ra}` },
-                [KHI_HOVER]: { '&:hover .MuiButton-endIcon': { transform: 'translateX(4px)' } },
-              }}
-            >
-              Đặt khám ngay
-            </Button>
-            <Button
-              size="large"
-              variant="outlined"
-              startIcon={<SmartToyRoundedIcon />}
-              onClick={() => navigate('/tro-ly')}
-              sx={{
-                color: '#fff',
-                borderColor: 'rgba(255,255,255,0.8)',
-                px: 4,
-                py: 1.5,
-                fontWeight: 700,
-                [KHI_HOVER]: { '&:hover': { borderColor: '#fff', bgcolor: 'rgba(255,255,255,0.12)' } },
-              }}
-            >
-              Hỏi trợ lý TheHos
-            </Button>
-          </Stack>
-          {/* Cam kết ngắn — tạo tin cậy ngay dưới nút chính */}
-          <Stack
-            direction="row"
-            sx={{ mt: 5, justifyContent: 'center', flexWrap: 'wrap', gap: 1.5, animation: hoatCanh('hienRa', 600, 500) }}
-          >
-            {CAM_KET.map((c) => (
-              <Box
-                key={c.nhan}
-                sx={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 1,
-                  px: 2,
-                  py: 0.75,
-                  borderRadius: 999,
-                  bgcolor: 'rgba(255,255,255,0.16)',
-                  border: '1px solid rgba(255,255,255,0.28)',
-                  fontSize: 14,
-                  '& svg': { fontSize: 18 },
-                }}
-              >
-                {c.icon}
-                {c.nhan}
+            <Typography component="h1" sx={{
+              fontSize: { xs: 'clamp(32px, 8.8vw, 52px)', md: 'clamp(48px, 5vw, 68px)' },
+              fontWeight: 800, lineHeight: 1.18, letterSpacing: '-0.05em', mt: 2,
+            }}>
+              Đặt lịch khám<br />
+              <Box component="span" sx={{ color: 'primary.main' }}>
+                cho cả <Box component="span" sx={{ position: 'relative', whiteSpace: 'nowrap' }}>gia đình
+                  <svg aria-hidden="true" viewBox="0 0 256 18" style={{ position: 'absolute', width: '100%', left: 0, bottom: '-10%' }}>
+                    <path d="M3 14 Q99 -10 250 10 Q258 11 251 15 Q116 5 5 18 Z" fill="#F8B542" />
+                  </svg>
+                </Box>
               </Box>
-            ))}
-          </Stack>
-        </Box>
-
-        {/* Sóng chuyển mượt xuống phần dưới */}
-        <Box
-          component="svg"
-          aria-hidden
-          viewBox="0 0 1440 80"
-          preserveAspectRatio="none"
-          sx={{ position: 'absolute', bottom: -1, left: 0, width: '100%', height: { xs: 40, md: 80 }, display: 'block' }}
-        >
-          <path d="M0,48 C240,88 480,8 720,32 C960,56 1200,80 1440,40 L1440,80 L0,80 Z" fill={MAU.nen} />
-        </Box>
+            </Typography>
+            <Typography sx={{ color: 'text.secondary', fontSize: { xs: 15, md: 18 }, mt: 3.5, maxWidth: 490, lineHeight: 1.75, mx: { xs: 'auto', md: 0 } }}>
+              Chọn bác sĩ, đặt giờ khám và tra cứu kết quả cho bạn và người thân ngay trên điện thoại.
+            </Typography>
+            <Stack direction="row" sx={{ gap: 1.5, mt: 3.5, justifyContent: { xs: 'center', md: 'start' }, flexWrap: 'wrap',
+              '& button': { minHeight: { xs: 48, md: 54 }, borderRadius: 9, px: { xs: 2, md: 3 }, fontSize: { xs: 14, md: 16 } } }}>
+              <Button variant="contained" endIcon={<ArrowForwardRoundedIcon />} onClick={() => navigate('/dat-kham/chon-ho-so')}>
+                Đặt khám ngay
+              </Button>
+              <Button variant="outlined" startIcon={<AutoAwesomeRoundedIcon />} onClick={() => navigate('/tro-ly')} sx={{ bgcolor: '#ffffffaa' }}>
+                Hỏi trợ lý AI
+              </Button>
+            </Stack>
+          </Box>
+        </Container>
+        <Box component="img" src="/thehos-family.webp" alt="Bác sĩ trò chuyện với bé gái tại phòng khám" fetchPriority="high"
+          sx={{
+            display: 'block', objectFit: 'cover', objectPosition: '65% 35%', '@media (min-width: 1760px)': { objectFit: 'contain', objectPosition: 'left', maskImage: 'linear-gradient(90deg, transparent, black 270px, black 720px, transparent 900px)' }, zIndex: -1,
+            position: { xs: 'relative', md: 'absolute' }, inset: { md: '0 0 0 auto' },
+            width: { xs: '100%', md: '60%', xl: 'calc(50% + 145px)' }, height: { xs: 'min(70vw, 410px)', md: '100%' },
+            mt: { xs: 1, md: 0 }, maskImage: { xs: 'linear-gradient(transparent, black 20%)', md: 'linear-gradient(90deg, transparent, black 32%)' },
+          }} />
       </Box>
 
-      {/* Giới thiệu */}
-      <Container maxWidth="lg" sx={{ py: 8 }}>
-        <TieuDeMuc id="gioi-thieu" tieuDe={`Vì sao chọn ${BRAND.ten}`} phu="Mọi bước khám ngoại trú đều đi qua hệ thống, không phải chờ đợi" />
-        <Grid container spacing={3}>
-          {DICH_VU.map((d, i) => (
-            <Grid key={d.tieuDe} size={{ xs: 12, md: 4 }}>
-              <HienDan tre={i * 100} caoDay>
-                <Paper
-                  elevation={2}
-                  sx={{
-                    p: 4,
-                    height: '100%',
-                    textAlign: 'center',
-                    '& .bieu-tuong': { transition: `transform ${CHUYEN_DONG.vua}ms ${CHUYEN_DONG.ra}` },
-                    [KHI_HOVER]: {
-                      '&:hover': { transform: 'translateY(-6px)', boxShadow: 8 },
-                      '&:hover .bieu-tuong': { transform: 'scale(1.1) rotate(-6deg)' },
-                    },
-                  }}
-                >
-                  <Box
-                    className="bieu-tuong"
-                    sx={{ width: 64, height: 64, borderRadius: '50%', mx: 'auto', mb: 2, display: 'grid', placeItems: 'center', color: '#fff', background: GRADIENT.dauThe, '& svg': { fontSize: 34 } }}
-                  >
-                    {d.icon}
-                  </Box>
-                  <Typography variant="h6" sx={{ fontWeight: 700, mb: 1 }}>
-                    {d.tieuDe}
-                  </Typography>
-                  <Typography color="text.secondary">{d.moTa}</Typography>
-                </Paper>
-              </HienDan>
-            </Grid>
+      <Container maxWidth="lg" id="gioi-thieu" sx={{ position: 'relative', mt: { xs: -5, md: -7 }, scrollMarginTop: 100 }}>
+        <Paper elevation={0} sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2,1fr)', md: 'repeat(4, minmax(0, 1fr))' },
+          p: { xs: 1, md: 1.5 }, borderRadius: 3, boxShadow: '0 14px 42px #164E6315, 0 1px 4px #164E6310' }}>
+          {DICH_VU.map(([ten, phu, toi, viTri], i) => (
+            <CardActionArea key={toi} onClick={() => navigate(toi)} sx={{
+              p: { xs: 1, sm: 2, md: 1.5, lg: 2 }, display: 'flex', gap: { xs: 0.5, sm: 1.5 },
+              flexDirection: { xs: 'column', sm: 'row' }, textAlign: { xs: 'center', sm: 'left' },
+              borderRadius: 2, justifyContent: 'center',
+              '&::before': { display: { xs: 'none', md: i ? 'block' : 'none' }, content: '""', position: 'absolute', left: 0, height: '54%', width: '1px', bgcolor: 'divider' },
+              [KHI_HOVER]: { '&:hover .service-icon': { transform: 'translateY(-4px)' } },
+            }}>
+              <Box className="service-icon" aria-hidden sx={{ width: { xs: 54, lg: 72 }, aspectRatio: '1', flexShrink: 0,
+                backgroundImage: 'url(/thehos-services.webp)', backgroundSize: '200% 200%', backgroundPosition: viTri,
+                transition: 'transform 200ms ease' }} />
+              <Box>
+                <Typography sx={{ fontWeight: 700, fontSize: { xs: 15, lg: 18 } }}>{ten}</Typography>
+                <Typography sx={{ color: 'text.secondary', fontSize: { xs: 12, sm: 13, lg: 14 } }}>{phu}</Typography>
+              </Box>
+            </CardActionArea>
           ))}
-        </Grid>
-
-        {/* Số liệu công khai (BR-25) — đếm lên khi có dữ liệu */}
-        <Grid container spacing={3} sx={{ mt: 4 }}>
-          {[
-            { nhan: 'Bác sĩ', so: soLieu?.soBacSi, icon: <PersonSearchRoundedIcon /> },
-            { nhan: 'Chuyên khoa', so: soLieu?.soKhoa, icon: <LocalHospitalRoundedIcon /> },
-            { nhan: 'Lượt khám', so: soLieu?.soLuotKham, icon: <HowToRegRoundedIcon /> },
-          ].map((s, i) => (
-            <Grid key={s.nhan} size={{ xs: 12, sm: 4 }}>
-              <HienDan tre={i * 100}>
-                <Box
-                  sx={{
-                    position: 'relative',
-                    overflow: 'hidden',
-                    textAlign: 'center',
-                    py: 3.5,
-                    borderRadius: 3,
-                    bgcolor: '#fff',
-                    border: '1px solid',
-                    borderColor: alpha(MAU.chinh, 0.08),
-                    '&::before': { content: '""', position: 'absolute', inset: '0 0 auto 0', height: 4, background: GRADIENT.dauThe },
-                  }}
-                >
-                  <Box sx={{ color: MAU.xanhSang, '& svg': { fontSize: 30 } }}>{s.icon}</Box>
-                  <Typography sx={{ fontSize: 44, fontWeight: 700, color: MAU.chinh, lineHeight: 1.2, fontVariantNumeric: 'tabular-nums' }}>
-                    <SoDem giaTri={s.so} />
-                  </Typography>
-                  <Typography sx={{ fontWeight: 500, color: 'text.secondary' }}>{s.nhan}</Typography>
-                </Box>
-              </HienDan>
-            </Grid>
-          ))}
-        </Grid>
+        </Paper>
       </Container>
+
+      {/* Chuyên khoa từ API — bấm để tìm bác sĩ */}
+      <Container maxWidth="lg" sx={{ py: 8 }}>
+        <TieuDeMuc id="chuyen-khoa" tieuDe="Khám theo chuyên khoa" />
+        {khoa.length === 0 ? (
+          <Typography sx={{ textAlign: 'center', color: 'text.secondary' }}>Chưa có chuyên khoa nào.</Typography>
+        ) : (
+          <Grid container spacing={2}>
+            {khoa.map((k, i) => (
+              <Grid key={k.id} size={{ xs: 12, sm: 6, md: 4 }}>
+                <HienDan tre={Math.min(i, 8) * 60} caoDay>
+                  <Paper
+                    variant="outlined"
+                    sx={{
+                      height: '100%',
+                      overflow: 'hidden',
+                      [KHI_HOVER]: { '&:hover': { borderColor: 'secondary.main', boxShadow: 4, transform: 'translateY(-3px)' } },
+                    }}
+                  >
+                    <CardActionArea
+                      onClick={() => navigate(`/tim-bac-si?khoaId=${k.id}`)}
+                      sx={{ p: 2.5, height: '100%', display: 'flex', gap: 2, alignItems: 'flex-start', justifyContent: 'flex-start' }}
+                    >
+                      <BieuTuongKhoa ten={k.tenKhoa} />
+                      <Box>
+                        <Typography sx={{ fontWeight: 700 }}>{k.tenKhoa}</Typography>
+                        {k.moTa && <Typography variant="body2" color="text.secondary">{k.moTa}</Typography>}
+                      </Box>
+                    </CardActionArea>
+                  </Paper>
+                </HienDan>
+              </Grid>
+            ))}
+          </Grid>
+        )}
+      </Container>
+
+      <Box sx={{ bgcolor: MAU.xanhDam, color: 'white' }}>
+        <Container maxWidth="lg" sx={{ display: 'flex', justifyContent: 'space-evenly', py: 5 }}>
+          {[
+            { nhan: 'Bác sĩ', so: soLieu?.soBacSi },
+            { nhan: 'Chuyên khoa', so: soLieu?.soKhoa },
+            { nhan: 'Lượt khám', so: soLieu?.soLuotKham },
+          ].map(({ nhan, so }) => (
+            <Box key={nhan} sx={{ textAlign: 'center', flex: 1, '& + &': { borderLeft: '1px solid #ffffff38' } }}>
+              <Typography variant="h4" sx={{ color: MAU.xanhNhat }}><SoDem giaTri={so} /></Typography>
+              <Typography sx={{ fontSize: { xs: 13, sm: 16 } }}>{nhan}</Typography>
+            </Box>
+          ))}
+        </Container>
+      </Box>
 
       {/* Quy trình — các bước nối bằng đường đứt trên màn hình rộng */}
       <Box sx={{ bgcolor: MAU.nenDatKham, py: 8 }}>
@@ -334,44 +285,6 @@ export default function TrangChuPage() {
         </Container>
       </Box>
 
-      {/* Chuyên khoa từ API — bấm để tìm bác sĩ */}
-      <Container maxWidth="lg" sx={{ py: 8 }}>
-        <TieuDeMuc tieuDe="Chuyên khoa" phu="Chọn chuyên khoa phù hợp với triệu chứng của bạn" />
-        {khoa.length === 0 ? (
-          <Typography sx={{ textAlign: 'center', color: 'text.secondary' }}>Chưa có chuyên khoa nào.</Typography>
-        ) : (
-          <Grid container spacing={2}>
-            {khoa.map((k, i) => (
-              <Grid key={k.id} size={{ xs: 12, sm: 6, md: 4 }}>
-                <HienDan tre={Math.min(i, 8) * 60} caoDay>
-                  <Paper
-                    variant="outlined"
-                    sx={{
-                      height: '100%',
-                      overflow: 'hidden',
-                      [KHI_HOVER]: { '&:hover': { borderColor: 'secondary.main', boxShadow: 4, transform: 'translateY(-3px)' } },
-                    }}
-                  >
-                    <CardActionArea
-                      onClick={() => navigate('/tim-bac-si')}
-                      sx={{ p: 2.5, height: '100%', display: 'flex', gap: 2, alignItems: 'flex-start', justifyContent: 'flex-start' }}
-                    >
-                      <Box sx={{ p: 1, borderRadius: 2, display: 'grid', bgcolor: alpha(MAU.xanhSang, 0.12), color: 'secondary.main' }}>
-                        <LocalHospitalRoundedIcon />
-                      </Box>
-                      <Box>
-                        <Typography sx={{ fontWeight: 700 }}>{k.tenKhoa}</Typography>
-                        {k.moTa && <Typography variant="body2" color="text.secondary">{k.moTa}</Typography>}
-                      </Box>
-                    </CardActionArea>
-                  </Paper>
-                </HienDan>
-              </Grid>
-            ))}
-          </Grid>
-        )}
-      </Container>
-
       {/* Thắc mắc */}
       <Box sx={{ bgcolor: '#fff', py: 8 }}>
         <Container maxWidth="md">
@@ -400,6 +313,6 @@ export default function TrangChuPage() {
           ))}
         </Container>
       </Box>
-    </>
+    </Box>
   )
 }

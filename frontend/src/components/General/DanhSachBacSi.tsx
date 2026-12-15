@@ -1,4 +1,6 @@
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded'
+import StarRoundedIcon from '@mui/icons-material/StarRounded'
+import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded'
 import Avatar from '@mui/material/Avatar'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -72,7 +74,7 @@ export default function DanhSachBacSi({ onChon, nutChon = 'Đặt khám', khoaId
           >
             <TextField
               fullWidth
-              placeholder="Tìm theo tên bác sĩ (Enter để tìm)"
+              label="Tên bác sĩ" placeholder="Nhập tên và nhấn Enter"
               value={tuKhoa}
               onChange={(e) => setTuKhoa(e.target.value)}
               slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchRoundedIcon /></InputAdornment> } }}
@@ -101,7 +103,7 @@ export default function DanhSachBacSi({ onChon, nutChon = 'Đặt khám', khoaId
             {kq.items.map((b, i) => (
               <Grid key={b.id} size={{ xs: 12, sm: 6, md: 4 }} sx={{ animation: hoatCanh('hienLen', CHUYEN_DONG.cham, Math.min(i, 8) * 50) }}>
                 <Card
-                  elevation={2}
+                  variant="outlined"
                   sx={{
                     height: '100%',
                     display: 'flex',
@@ -109,21 +111,24 @@ export default function DanhSachBacSi({ onChon, nutChon = 'Đặt khám', khoaId
                     [KHI_HOVER]: { '&:hover': { transform: 'translateY(-4px)', boxShadow: 6 } },
                   }}
                 >
-                  <CardContent sx={{ flex: 1, display: 'flex', gap: 2 }}>
-                    <Avatar src={b.anhDaiDienUrl ?? undefined} sx={{ width: 64, height: 64, bgcolor: 'secondary.main' }}>
-                      {b.hoTen.charAt(0)}
+                  <CardContent sx={{ flex: 1, display: 'flex', gap: 2, p: 2.5, alignItems: 'center' }}>
+                    <Avatar src={b.anhDaiDienUrl ?? undefined} sx={{ width: 64, height: 64, bgcolor: '#E1F5F1', color: 'primary.main', fontWeight: 700, borderRadius: 3 }}>
+                      {b.hoTen.trim().split(/\s+/).at(-1)?.charAt(0).toUpperCase()}
                     </Avatar>
                     <Box>
                       <Typography sx={{ fontWeight: 700 }}>
                         {b.hocHam ? `${TEN_HOC_HAM[b.hocHam]} ` : ''}
                         {b.hoTen}
                       </Typography>
-                      <Typography color="text.secondary">Chuyên khoa: {b.tenKhoa}</Typography>
-                      <Typography color="text.secondary">Đánh giá: {b.diemDanhGia != null ? `${b.diemDanhGia} ★` : 'chưa có'}</Typography>
+                      <Typography variant="body2" sx={{ mb: 0.75, color: 'primary.main' }}>{b.tenKhoa}</Typography>
+                      <Typography variant="body2" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        <StarRoundedIcon sx={{ fontSize: 18, color: b.diemDanhGia ? '#CF8100' : 'text.disabled' }} />
+                        {b.diemDanhGia ? `${b.diemDanhGia}/5` : 'Chưa có đánh giá'}
+                      </Typography>
                     </Box>
                   </CardContent>
                   <Box sx={{ p: 2, pt: 0 }}>
-                    <Button fullWidth variant="contained" onClick={() => onChon(b)} sx={{ background: GRADIENT.nut, fontWeight: 700 }}>
+                    <Button fullWidth startIcon={<CalendarMonthRoundedIcon />} variant="contained" onClick={() => onChon(b)} sx={{ background: GRADIENT.nut, fontWeight: 700 }}>
                       {nutChon}
                     </Button>
                   </Box>

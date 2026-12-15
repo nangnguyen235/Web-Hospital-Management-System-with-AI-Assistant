@@ -47,7 +47,7 @@ export default function ManHinhSoPage() {
 
   const cacSo = duLieu?.cacSoTiepTheo ?? []
   return (
-    <Box sx={{ height: '100vh', display: 'grid', gridTemplateRows: '1fr auto', bgcolor: '#f3fafd', color: MAU.chu, position: 'relative' }}>
+    <Box sx={{ height: '100vh', display: 'grid', gridTemplateRows: '1fr auto', bgcolor: MAU.nen, color: MAU.chu, position: 'relative' }}>
       <IconButton onClick={toanManHinh} sx={{ position: 'absolute', top: 8, right: 8, opacity: 0.4 }} aria-label="Toàn màn hình">
         <FullscreenRoundedIcon />
       </IconButton>
@@ -71,7 +71,7 @@ export default function ManHinhSoPage() {
         </Box>
       </Box>
       <Box sx={{ textAlign: 'center', py: 2 }}>
-        <Typography sx={{ fontSize: { xs: 24, md: 32 }, fontWeight: 700, color: '#00a9dd', textTransform: 'uppercase' }}>
+        <Typography sx={{ fontSize: { xs: 24, md: 32 }, fontWeight: 700, color: MAU.xanhSang, textTransform: 'uppercase' }}>
           {BRAND.tenDayDu}
         </Typography>
         {loi ? (
