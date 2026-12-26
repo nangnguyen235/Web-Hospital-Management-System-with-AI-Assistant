@@ -7,7 +7,7 @@ import Checkbox from '@mui/material/Checkbox'
 import Chip from '@mui/material/Chip'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import Grid from '@mui/material/Grid'
-import MenuItem from '@mui/material/MenuItem'
+import { InDonThuoc, InXetNghiem } from '../../components/General/InPhieu'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Tab from '@mui/material/Tab'
@@ -41,7 +41,9 @@ export default function KhamBenhPage() {
   const [tab, setTab] = useState(0)
   const [ghi, setGhi] = useState({ trieuChung: '', chanDoan: '', ngayTaiKham: '' })
   const [dvXn, setDvXn] = useState<DichVu[]>([])
-  const [xn, setXn] = useState<{ dichVuId: number | ''; ghiChu: string }>({ dichVuId: '', ghiChu: '' })
+  const [xn, setXn] = useState<DichVu[]>([])
+  const [ghiChu, setGhiChu] = useState('')
+  const [dangChiDinh, setDangChiDinh] = useState(false)
   const [thuocTim, setThuocTim] = useState<Thuoc[]>([])
   const [thuoc, setThuoc] = useState<Thuoc | null>(null)
   const [ke, setKe] = useState(THUOC_TRONG)
@@ -61,7 +63,7 @@ export default function KhamBenhPage() {
 
   useEffect(() => {
     hoSoBenhAnApi.chiTiet(benhAnId).then(nap).catch(loi)
-    danhMucApi.dichVu(undefined, 'XET_NGHIEM').then(setDvXn).catch(() => undefined)
+    danhMucApi.dichVu(undefined, 'XET_NGHIEM').then(setDvXn).catch(loi)
   }, [benhAnId, nap, loi])
 
   useEffect(() => {
@@ -174,29 +176,45 @@ export default function KhamBenhPage() {
 
           {tab === 1 && (
             <Paper elevation={2} sx={{ p: 2.5 }}>
-              <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mb: 2 }}>
-                <TextField select label="Dịch vụ xét nghiệm" value={xn.dichVuId} onChange={(e) => setXn({ ...xn, dichVuId: Number(e.target.value) })} sx={{ minWidth: 260 }}>
-                  {dvXn.map((d) => (
-                    <MenuItem key={d.id} value={d.id}>
+              <Stack spacing={2} sx={{ mb: 2 }}>
+                <Autocomplete multiple disableCloseOnSelect options={dvXn} value={xn} disabled={dangChiDinh}
+                  onChange={(_, ds) => setXn(ds)}
+                  isOptionEqualToValue={(a, b) => a.id === b.id}
+                  getOptionLabel={d => d.tenDichVu}
+                  noOptionsText="Không tìm thấy dịch vụ"
+                  filterOptions={(ds, { inputValue }) => {
+                    const key = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd').trim()
+                    return ds.filter(d => key(d.tenDichVu).includes(key(inputValue)))
+                  }}
+                  renderOption={({ key, ...props }, d, state) => (
+                    <li key={key} {...props}>
+                      <Checkbox checked={state.selected} tabIndex={-1} />
                       {d.tenDichVu} · {dinhDangTien(d.gia)}
-                    </MenuItem>
-                  ))}
-                </TextField>
-                <TextField fullWidth label="Ghi chú" value={xn.ghiChu} onChange={(e) => setXn({ ...xn, ghiChu: e.target.value })} />
-                <Button
-                  variant="contained"
-                  disabled={xn.dichVuId === ''}
-                  onClick={() =>
-                    chay(async () => {
-                      await hoSoBenhAnApi.chiDinh(benhAnId, xn.dichVuId as number, xn.ghiChu)
-                      setXn({ dichVuId: '', ghiChu: '' })
-                    }, 'Đã chỉ định xét nghiệm')
-                  }
-                >
-                  Chỉ định
-                </Button>
+                    </li>
+                  )}
+                  renderInput={params => <TextField {...params} label="Tìm và chọn xét nghiệm" placeholder="Nhập tên dịch vụ" />}
+                />
+                <TextField label="Ghi chú chung" value={ghiChu} disabled={dangChiDinh} onChange={e => setGhiChu(e.target.value)} />
+                <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                  <Button variant="contained" disabled={!xn.length || dangChiDinh} onClick={async () => {
+                    setDangChiDinh(true)
+                    try {
+                      const moi = await hoSoBenhAnApi.chiDinhNhieu(benhAnId, xn.map(d => d.id), ghiChu)
+                      setBa(b => b && b.id === benhAnId ? { ...b, xetNghiem: [...b.xetNghiem, ...moi] } : b)
+                      setXn([])
+                      setGhiChu('')
+                      enqueueSnackbar(`Đã chỉ định ${moi.length} xét nghiệm`, { variant: 'success' })
+                    } catch (e) {
+                      loi(e)
+                    } finally {
+                      setDangChiDinh(false)
+                    }
+                  }}>Chỉ định ({xn.length})</Button>
+                  <Typography>Tổng phí dịch vụ {dinhDangTien(xn.reduce((sum, d) => sum + d.gia, 0))}</Typography>
+                </Stack>
+                <InXetNghiem ds={ba.xetNghiem} hoTen={ba.hoTen} />
               </Stack>
-              <BangXetNghiem
+              <BangXetNghiem hoTen={ba.hoTen}
                 ds={ba.xetNghiem}
                 thaoTac={(x) =>
                   !x.daThanhToan && (
@@ -251,6 +269,7 @@ export default function KhamBenhPage() {
                   </Button>
                 </Grid>
               </Grid>
+              <InDonThuoc ba={ba} />
               <BangDonThuoc
                 don={ba.donThuoc}
                 thaoTac={(d) => (

@@ -42,7 +42,7 @@ public class XetNghiemController {
     }
 
     @GetMapping("/xet-nghiem/phong/{phongId}/so")
-    @PreAuthorize(DIEU_DUONG)
+    @PreAuthorize("permitAll()")
     public BenhAnDto.SoPhongXetNghiem soPhong(@PathVariable int phongId) {
         return xetNghiemService.soCuaPhong(phongId);
     }

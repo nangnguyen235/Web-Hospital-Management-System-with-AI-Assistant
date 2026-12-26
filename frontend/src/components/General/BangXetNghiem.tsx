@@ -1,3 +1,4 @@
+import { InXetNghiem } from './InPhieu'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
 import Table from '@mui/material/Table'
@@ -25,9 +26,10 @@ function useXemKetQua() {
 }
 
 /** Bảng xét nghiệm của một bệnh án (bác sĩ, bệnh nhân). */
-export default function BangXetNghiem({ ds, thaoTac }: { ds: XetNghiem[]; thaoTac?: (x: XetNghiem) => ReactNode }) {
+export default function BangXetNghiem({ ds, thaoTac, hoTen }: { ds: XetNghiem[]; hoTen?: string; thaoTac?: (x: XetNghiem) => ReactNode }) {
   const xemKetQua = useXemKetQua()
   return (
+    <div style={{ overflowX: 'auto' }}>
     <Table size="small">
       <TableHead>
         <TableRow>
@@ -53,7 +55,10 @@ export default function BangXetNghiem({ ds, thaoTac }: { ds: XetNghiem[]; thaoTa
             <TableCell>{x.maXetNghiem}</TableCell>
             <TableCell>{x.tenDichVu}</TableCell>
             <TableCell>
-              {x.tenPhong} · {x.soThuTu}
+              {x.tenPhong} · <b>STT {x.soThuTu}</b>
+              {x.hoTen && <div>{x.hoTen}</div>}
+              <Button size="small" href={`/man-hinh-so/xet-nghiem/${x.phongId}`} target="_blank">Xem số</Button>
+              <InXetNghiem ds={[x]} hoTen={hoTen} />
             </TableCell>
             <TableCell>{dinhDangTien(x.gia)}</TableCell>
             <TableCell>
@@ -73,5 +78,6 @@ export default function BangXetNghiem({ ds, thaoTac }: { ds: XetNghiem[]; thaoTa
         ))}
       </TableBody>
     </Table>
+    </div>
   )
 }

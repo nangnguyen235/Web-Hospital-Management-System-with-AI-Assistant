@@ -6,72 +6,72 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { BRAND } from '../../config/brand'
 import { layThongBaoLoi } from '../../services/api'
-import { lichKhamApi, type SoDangGoi } from '../../services/lichKham'
+import { lichKhamApi } from '../../services/lichKham'
+import { hoSoBenhAnApi, type SoPhongXetNghiem } from '../../services/hoSoBenhAn'
 import { MAU } from '../../theme'
 import { CHU_KY_CAP_NHAT_MS, dinhDangSo } from './manHinhSo'
 
-/**
- * Màn hình số đang gọi công khai (FR-BN-10, BR-15) — bố cục như TheDuck: trái 5 số vừa gọi, phải số hiện tại,
- * dưới tên bệnh viện + khoa + phòng. KHÁC TheDuck: KHÔNG hiện họ tên (NFR-03); cập nhật 5 giây (NFR-01).
- */
+type BangSo = Pick<SoPhongXetNghiem, 'tenPhong' | 'soDangGoi' | 'cacSoTiepTheo'> & { tenKhoa?: string }
+
 export default function ManHinhSoPage() {
-  const { lichKhamId = '' } = useParams()
-  const [duLieu, setDuLieu] = useState<SoDangGoi | null>(null)
+  const { lichKhamId = '', phongId } = useParams()
+  const [duLieu, setDuLieu] = useState<BangSo | null>(null)
   const [loi, setLoi] = useState<string | null>(null)
 
   useEffect(() => {
     let huy = false
-    const tai = () =>
-      lichKhamApi
-        .soDangGoi(lichKhamId)
-        .then((d) => {
-          if (huy) return
-          setDuLieu(d)
-          setLoi(null)
-        })
-        .catch((e) => !huy && setLoi(layThongBaoLoi(e)))
+    let timer: number
+    const tai = async () => {
+      try {
+        const d = phongId ? await hoSoBenhAnApi.soPhong(Number(phongId)) : await lichKhamApi.soDangGoi(lichKhamId)
+        if (huy) return
+        setDuLieu(d)
+        setLoi(null)
+      } catch (e) {
+        if (huy) return
+        setDuLieu(null)
+        setLoi(layThongBaoLoi(e))
+      }
+      timer = window.setTimeout(tai, CHU_KY_CAP_NHAT_MS)
+    }
     tai()
-    const id = window.setInterval(tai, CHU_KY_CAP_NHAT_MS)
     return () => {
       huy = true
-      window.clearInterval(id)
+      window.clearTimeout(timer)
     }
-  }, [lichKhamId])
+  }, [lichKhamId, phongId])
 
   const toanManHinh = () => {
     document.documentElement.requestFullscreen?.().catch(() => undefined)
   }
 
-  const cacSo = duLieu?.cacSoVuaGoi ?? []
+  const cacSo = duLieu?.cacSoTiepTheo ?? []
   return (
-    <Box sx={{ height: '100vh', display: 'grid', gridTemplateRows: '1fr auto', bgcolor: '#f3fafd', color: MAU.chu, position: 'relative' }}>
+    <Box sx={{ height: '100vh', display: 'grid', gridTemplateRows: '1fr auto', bgcolor: MAU.nen, color: MAU.chu, position: 'relative' }}>
       <IconButton onClick={toanManHinh} sx={{ position: 'absolute', top: 8, right: 8, opacity: 0.4 }} aria-label="Toàn màn hình">
         <FullscreenRoundedIcon />
       </IconButton>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '3fr 2fr' }, borderBottom: '4px solid #000' }}>
-        <Box sx={{ borderRight: { md: '4px solid #000' } }}>
-          {[0, 1, 2, 3, 4].map((i) => (
-            <Box key={i} sx={{ height: '20%', minHeight: 70, display: 'flex', alignItems: 'center', px: { xs: 3, md: 8 }, borderBottom: i < 4 ? '1px solid #dfe9ee' : 0 }}>
-              <Typography sx={{ fontSize: { xs: 40, md: 64 }, fontWeight: 500, color: MAU.chinh, width: 140 }}>
-                {cacSo[i] !== undefined ? dinhDangSo(cacSo[i]) : ''}
-              </Typography>
-              {cacSo[i] !== undefined && (
-                <Typography sx={{ fontSize: { xs: 22, md: 34 }, fontWeight: 500 }}>Mời vào phòng khám</Typography>
-              )}
+      <Box sx={{ display: 'grid', gridTemplateColumns: { md: '3fr 2fr' }, alignItems: 'center', gap: 3, px: '6vw', py: 4 }}>
+        <Box sx={{ textAlign: 'center' }} aria-live="polite">
+          <Typography sx={{ fontSize: 'clamp(24px, 4vw, 60px)', fontWeight: 700 }}>Đang gọi</Typography>
+          <Typography sx={{ fontSize: 'clamp(108px, min(19vw, 30vh), 300px)', fontWeight: 800, lineHeight: 1.12, color: MAU.chinh }}>
+            {duLieu?.soDangGoi ? dinhDangSo(duLieu.soDangGoi) : '--'}
+          </Typography>
+          <Typography variant="h5">{duLieu?.soDangGoi ? 'Mời vào phòng' : 'Vui lòng chờ'}</Typography>
+        </Box>
+        <Box sx={{ bgcolor: 'white', p: 3, borderRadius: 4, boxShadow: 2 }}>
+          <Typography variant="h5" sx={{ fontWeight: 700 }}>Các số tiếp theo</Typography>
+          {duLieu && !cacSo.length && <Typography sx={{ mt: 2 }}>Chưa có số chờ tiếp theo</Typography>}
+          {cacSo.map((n, i) => (
+            <Box key={n} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #dfe9ee', mt: 1 }}>
+              <Typography sx={{ fontSize: 'clamp(28px, 5vh, 58px)', fontWeight: 700 }} color={MAU.chinh}>{dinhDangSo(n)}</Typography>
+              <Typography variant="h6">{i === 0 ? 'Chuẩn bị' : 'Chờ gọi'}</Typography>
             </Box>
           ))}
         </Box>
-        <Box sx={{ display: 'grid', placeItems: 'center', textAlign: 'center', py: 4 }}>
-          <Box>
-            <Typography sx={{ fontSize: { xs: 28, md: 44 }, fontWeight: 500 }}>Số thứ tự hiện tại</Typography>
-            <Typography sx={{ fontSize: { xs: 120, md: 220 }, lineHeight: 1.1, color: '#0094d4' }}>
-              {duLieu && duLieu.soDangGoi > 0 ? dinhDangSo(duLieu.soDangGoi) : '--'}
-            </Typography>
-          </Box>
-        </Box>
       </Box>
-      <Box sx={{ textAlign: 'center', py: { xs: 3, md: 5 } }}>
-        <Typography sx={{ fontSize: { xs: 36, md: 60 }, fontWeight: 700, color: '#00a9dd', textTransform: 'uppercase' }}>
+      <Box sx={{ textAlign: 'center', py: 2 }}>
+        <Typography sx={{ fontSize: { xs: 24, md: 32 }, fontWeight: 700, color: MAU.xanhSang, textTransform: 'uppercase' }}>
           {BRAND.tenDayDu}
         </Typography>
         {loi ? (
@@ -79,7 +79,7 @@ export default function ManHinhSoPage() {
         ) : (
           <>
             <Typography sx={{ fontSize: { xs: 24, md: 40 }, fontWeight: 500 }}>{duLieu?.tenKhoa}</Typography>
-            <Typography sx={{ fontSize: { xs: 24, md: 40 }, fontWeight: 500 }}>{duLieu && `Phòng khám ${duLieu.tenPhong}`}</Typography>
+            <Typography sx={{ fontSize: { xs: 24, md: 40 }, fontWeight: 500 }}>{duLieu && (/^phòng/i.test(duLieu.tenPhong) ? duLieu.tenPhong : `${phongId ? 'Phòng xét nghiệm' : 'Phòng khám'} ${duLieu.tenPhong}`)}</Typography>
           </>
         )}
       </Box>

@@ -1,25 +1,24 @@
 import { alpha, createTheme, keyframes, type Shadows } from '@mui/material/styles'
 
-/** Bảng màu theo cách trình bày của web TheDuck (frontend.md mục 4). */
 export const MAU = {
-  chinh: '#003a91',
-  xanhDam: '#17496c',
-  xanh: '#0b5394',
-  xanhSang: '#00a9dd',
-  xanhNhat: '#6fccea',
-  xanhRatNhat: '#cfe2f3',
-  chu: '#003553',
-  nen: '#F5F7FB',
-  nenDatKham: '#E8F2F7',
-  xoa: '#f0857f',
+  chinh: '#00776F',
+  xanhDam: '#103B48',
+  xanh: '#086377',
+  xanhSang: '#007989',
+  xanhNhat: '#7CDECE',
+  xanhRatNhat: '#D0F1EC',
+  chu: '#103442',
+  nen: '#F6FAFA',
+  nenDatKham: '#ECF6F5',
+  xoa: '#C63D45',
 } as const
 
 export const GRADIENT = {
-  nut: 'linear-gradient(45deg, #42a5f5 30%, #6fccea 90%)',
-  dangNhap: 'linear-gradient(90deg, #4dc9e6 0%, #0974f1 100%)',
-  hero: 'linear-gradient(120deg, #167ce9 0%, #79efb4 100%)',
-  dauThe: 'linear-gradient(90deg, #5ab2f7 0%, #12cff3 100%)',
-  sidebarAdmin: 'linear-gradient(180deg, #000428 0%, #043765 100%)',
+  nut: 'linear-gradient(45deg, #00776F 30%, #006B71 90%)',
+  dangNhap: 'linear-gradient(90deg, #027C70 0%, #00696C 100%)',
+  hero: 'linear-gradient(120deg, #103B48 0%, #00776F 100%)',
+  dauThe: 'linear-gradient(90deg, #096D78 0%, #00776F 100%)',
+  sidebarAdmin: 'linear-gradient(180deg, #103F4D 0%, #092836 100%)',
 } as const
 
 /**
@@ -58,7 +57,7 @@ export const KHI_HOVER = '@media (hover: hover)'
 
 // Bóng đổ mềm, ngả xanh navy thay cho bóng xám mặc định
 const BONG_GOC = createTheme().shadows
-const bong = (y: number, mo: number, a: number) => `0 ${y}px ${mo}px rgba(16, 42, 90, ${a})`
+const bong = (y: number, mo: number, a: number) => `0 ${y}px ${mo}px rgba(15, 71, 74, ${a})`
 const BONG = [...BONG_GOC] as Shadows
 BONG[1] = `${bong(1, 2, 0.06)}, ${bong(1, 3, 0.08)}`
 BONG[2] = `${bong(2, 6, 0.07)}, ${bong(1, 2, 0.05)}`
@@ -74,13 +73,17 @@ export const theme = createTheme({
   palette: {
     primary: { main: MAU.chinh },
     secondary: { main: MAU.xanhSang },
-    error: { main: '#ff3d3d' },
+    error: { main: MAU.xoa },
+    divider: '#D9E7E6',
     background: { default: MAU.nen },
-    text: { primary: MAU.chu },
+    text: { primary: MAU.chu, secondary: '#48636C' },
   },
   typography: {
-    fontFamily: 'Roboto, "Helvetica Neue", Arial, sans-serif',
-    button: { fontWeight: 600 },
+    fontFamily: '"Be Vietnam Pro", Arial, sans-serif',
+    button: { fontWeight: 600, textTransform: 'none' },
+    h4: { fontWeight: 700, letterSpacing: '-0.035em' },
+    h5: { fontWeight: 700, letterSpacing: '-0.025em' },
+    body1: { lineHeight: 1.6 },
   },
   shape: { borderRadius: 8 },
   shadows: BONG,
@@ -108,7 +111,8 @@ export const theme = createTheme({
     MuiButton: {
       styleOverrides: {
         root: {
-          borderRadius: 10,
+          borderRadius: 12, minHeight: 44,
+          '&.Mui-disabled': { backgroundImage: 'none' },
           transition: chuyen('background-color', 'box-shadow', 'border-color', 'color', 'transform'),
           '&:active': { transform: 'scale(0.98)' },
         },
@@ -118,16 +122,18 @@ export const theme = createTheme({
         },
       },
     },
+    MuiTab: { styleOverrides: { root: { textTransform: 'none', fontWeight: 600 } } },
+    MuiTabs: { styleOverrides: { indicator: { height: 3, borderRadius: 3 } } },
     MuiIconButton: {
       styleOverrides: { root: { transition: chuyen('background-color', 'color', 'transform'), '&:active': { transform: 'scale(0.92)' } } },
     },
     MuiPaper: {
       styleOverrides: {
         root: { transition: chuyen('box-shadow', 'border-color', 'transform') },
-        rounded: { borderRadius: 12 },
+        rounded: { borderRadius: 16 },
       },
     },
-    MuiCard: { styleOverrides: { root: { borderRadius: 14 } } },
+    MuiCard: { styleOverrides: { root: { borderRadius: 18 } } },
     MuiListItemButton: {
       styleOverrides: { root: { transition: chuyen('background-color', 'color', 'padding-left') } },
     },
@@ -136,6 +142,7 @@ export const theme = createTheme({
     MuiOutlinedInput: {
       styleOverrides: {
         root: {
+          borderRadius: 12,
           transition: chuyen('box-shadow'),
           '&.Mui-focused': { boxShadow: `0 0 0 4px ${alpha(MAU.chinh, 0.1)}` },
         },

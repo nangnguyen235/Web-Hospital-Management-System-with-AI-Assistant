@@ -87,6 +87,7 @@ export const routes: RouteObject[] = [
       { path: '/quen-mat-khau', element: <QuenMatKhauPage /> },
     ],
   },
+  { path: '/man-hinh-so/xet-nghiem/:phongId', element: <ManHinhSoPage /> },
   { path: '/man-hinh-so/:lichKhamId', element: <ManHinhSoPage /> },
   {
     element: <ProtectedLayout vaiTro={['BAC_SI']} />,

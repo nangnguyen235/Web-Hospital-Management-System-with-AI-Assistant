@@ -23,7 +23,7 @@ vi.mock('../services/thongKe', () => ({
 vi.mock('../services/lichKham', () => ({
   lichKhamApi: {
     soDangGoi: vi.fn().mockResolvedValue({
-      lichKhamId: 1, soDangGoi: 5, cacSoVuaGoi: [1, 2, 3, 4, 5], tenPhong: 'A101', tenKhoa: 'Tim mạch', ngay: '2026-11-05', buoi: 'SANG',
+      lichKhamId: 1, soDangGoi: 5, cacSoVuaGoi: [5], cacSoTiepTheo: [7, 9], tenPhong: 'A101', tenKhoa: 'Tim mạch', ngay: '2026-11-05', buoi: 'SANG',
     }),
   },
 }))
@@ -80,7 +80,10 @@ describe('router + layout (smoke test)', () => {
   it('màn hình số chỉ hiện số, khoa, phòng — không có họ tên (NFR-03)', async () => {
     moTrang('/man-hinh-so/1')
     expect(await screen.findByText('Phòng khám A101')).toBeInTheDocument()
-    expect(screen.getAllByText('05').length).toBeGreaterThanOrEqual(2)
-    expect(screen.getAllByText('Mời vào phòng khám')).toHaveLength(5)
+    expect(screen.getByText('05')).toBeInTheDocument()
+    expect(screen.getByText('07')).toBeInTheDocument()
+    expect(screen.getByText('09')).toBeInTheDocument()
+    expect(screen.queryByText('04')).not.toBeInTheDocument()
+    expect(screen.queryByText('06')).not.toBeInTheDocument()
   })
 })

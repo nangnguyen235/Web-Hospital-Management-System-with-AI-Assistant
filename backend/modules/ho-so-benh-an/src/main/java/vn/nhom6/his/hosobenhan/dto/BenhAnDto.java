@@ -59,6 +59,10 @@ public final class BenhAnDto {
                             Long benhAnId, String hoTen) {
     }
 
+    public record ChiDinhNhieu(@NotNull @Size(min = 1, max = 100) List<@NotNull Integer> dichVuIds,
+                               @Size(max = 2000) String ghiChu) {
+    }
+
     public record ChiDinh(@NotNull(message = "Vui lòng chọn dịch vụ xét nghiệm.") Integer dichVuId,
                           @Size(max = 2000) String ghiChu) {
     }
@@ -66,7 +70,7 @@ public final class BenhAnDto {
     public record ThanhToan(long xetNghiemId, long giaoDichId, String urlThanhToan, BigDecimal tongTien) {
     }
 
-    public record SoPhongXetNghiem(int phongId, String tenPhong, int soDangGoi, int soLonNhat) {
+    public record SoPhongXetNghiem(int phongId, String tenPhong, int soDangGoi, int soLonNhat, List<Integer> cacSoTiepTheo) {
     }
 
     // ---- Đơn thuốc (FR-BS-08, BR-18, BR-26) ----

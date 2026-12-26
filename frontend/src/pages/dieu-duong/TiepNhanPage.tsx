@@ -1,3 +1,4 @@
+import { InPhieuKham } from '../../components/General/InPhieu'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -29,7 +30,7 @@ export default function TiepNhanPage() {
   const [phieu, setPhieu] = useState<PhieuTiepNhan | null>(null)
   const [cccd, setCccd] = useState('')
   const [benhNhan, setBenhNhan] = useState<BenhNhanAdmin | null | undefined>(undefined)
-  const [kq, setKq] = useState<KetQuaTiepNhan | null>(null)
+  const [kq, setKq] = useState<(KetQuaTiepNhan & { tenPhong: string; maPhieu: string; ngay: string }) | null>(null)
   const [hoSoTra, setHoSoTra] = useState<HoSo[] | null>(null)
   const [suaHoSo, setSuaHoSo] = useState<HoSo | null>(null)
 
@@ -64,7 +65,7 @@ export default function TiepNhanPage() {
     if (!phieu.daLienKet && !cccd.trim()) return enqueueSnackbar('Hồ sơ chưa liên kết: vui lòng nhập CCCD', { variant: 'warning' })
     try {
       const k = await hoSoBenhAnApi.tiepNhan(phieu.maPhieu, phong.id, phieu.daLienKet ? null : cccd.trim())
-      setKq(k)
+      setKq({ ...k, tenPhong: phong.tenPhong, maPhieu: phieu.maPhieu, ngay: new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }) })
       setPhieu(null)
       setMaPhieu('')
       enqueueSnackbar('Đã tiếp nhận', { variant: 'success' })
@@ -99,6 +100,7 @@ export default function TiepNhanPage() {
         {kq && (
           <Alert severity="success" sx={{ mt: 2 }}>
             Đã tiếp nhận <b>{kq.hoTen}</b> · Số thứ tự <b>{kq.soThuTu}</b> · Mã bệnh nhân <b>{kq.maBenhNhan}</b>
+            <InPhieuKham p={kq} />
           </Alert>
         )}
         {phieu && (

@@ -29,8 +29,6 @@ import vn.nhom6.his.shared.kernel.Loi;
 @Transactional(readOnly = true)
 public class DieuDuongService {
 
-    static final int SO_MOI_LAN_GOI = 5;
-
     private final LichKhamBacSiRepository lichRepository;
     private final PhieuDatKhamRepository phieuRepository;
     private final LichDieuDuongRepository phanCongRepository;
@@ -39,8 +37,9 @@ public class DieuDuongService {
     private final LichKhamTraCuu traCuu;
     private final ApplicationEventPublisher events;
     private final CurrentUser currentUser;
+    private final SoDangGoiService bangSo;
 
-    /** BR-15: so_dang_goi = min(+5, số lớn nhất đã cấp); khóa dòng lịch; phát LuotKhamDaGoi để thông báo. */
+    /** BR-15: gọi một phiếu còn chờ; khóa dòng lịch; phát LuotKhamDaGoi để thông báo. */
     @Transactional
     public LichKhamDto.GoiTiep goiTiep(long lichKhamId) {
         LichKhamBacSi l = lichRepository.khoaGhi(lichKhamId).filter(x -> !x.isDaXoa())
@@ -50,17 +49,14 @@ public class DieuDuongService {
         }
         int lonNhat = phieuRepository.soLonNhat(l.getId());
         int cu = l.getSoDangGoi();
-        if (cu >= lonNhat) {
-            throw new Loi("HET_LUOT", "Đã gọi tới số cuối cùng của lịch khám.").ngoaiLe();
-        }
-        int moi = Math.min(cu + SO_MOI_LAN_GOI, lonNhat);
+        PhieuDatKham phieu = bangSo.hangDoi(l.getId(), cu + 1).stream().findFirst()
+                .orElseThrow(() -> new Loi("HET_LUOT", "Không còn số chờ gọi.").ngoaiLe());
+        int moi = phieu.getSoThuTu();
         l.setSoDangGoi(moi);
-        List<PhieuDatKham> vuaGoi = phieuRepository.trongKhoangSo(l.getId(), cu, moi);
         String tenPhong = danhMuc.layPhong(l.getPhongId()).map(PhongInfo::tenPhong).orElse("");
-        events.publishEvent(new LuotKhamDaGoiIntegrationEvent(l.getId(), tenPhong, vuaGoi.stream()
-                .filter(p -> !p.isDaHuy())
-                .map(p -> new LuotKhamDaGoiIntegrationEvent.SoDaGoi(p.getHoSoId(), p.getSoThuTu())).toList()));
-        return new LichKhamDto.GoiTiep(l.getId(), moi, lonNhat, SoDangGoiService.cacSoVuaGoi(moi));
+        events.publishEvent(new LuotKhamDaGoiIntegrationEvent(l.getId(), tenPhong,
+                List.of(new LuotKhamDaGoiIntegrationEvent.SoDaGoi(phieu.getHoSoId(), moi))));
+        return new LichKhamDto.GoiTiep(l.getId(), moi, lonNhat, List.of(moi));
     }
 
     /** FR-DD-02: phòng được phân công hôm nay (theo thứ) kèm lịch khám hôm nay của phòng. */

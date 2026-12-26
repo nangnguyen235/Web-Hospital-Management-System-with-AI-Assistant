@@ -1,3 +1,4 @@
+import { InPhieuKham } from '../../components/General/InPhieu'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
@@ -57,7 +58,7 @@ export default function PhieuKhamPage() {
       ) : (
         <Stack spacing={2}>
           {ds.map((p) => {
-            const homNayKham = p.ngay === homNay && p.trangThai !== 'HET_HAN' && p.trangThai !== 'CHO_THANH_TOAN'
+            const homNayKham = p.ngay === homNay && p.trangThai === 'DA_XAC_NHAN'
             const conLai = p.soThuTu - p.soDangGoi
             return (
               <Card key={p.id} elevation={2}>
@@ -74,11 +75,12 @@ export default function PhieuKhamPage() {
                   <Typography color="text.secondary">
                     {hienNgay(p.ngay)} · Buổi {TEN_BUOI[p.buoi].toLowerCase()} {p.gioBatDau} - {p.gioKetThuc} · {p.tenDichVu} · {dinhDangTien(p.giaDichVu)}
                   </Typography>
+                  <InPhieuKham p={p} />
                   {homNayKham && (
                     <Box sx={{ mt: 1.5, p: 1.5, bgcolor: '#e3f2fd', border: '1px solid', borderColor: 'info.light', borderRadius: 2 }}>
                       <Typography>
                         Số đang gọi: <b>{p.soDangGoi > 0 ? p.soDangGoi : 'chưa bắt đầu'}</b>
-                        {p.soDangGoi > 0 && (conLai > 0 ? ` · còn ${conLai} số nữa tới lượt bạn` : ' · đã tới lượt bạn')}
+                        {p.soDangGoi > 0 && (conLai > 0 ? ' · vui lòng chờ' : conLai === 0 ? ' · đã tới lượt bạn' : ' · đã qua số, vui lòng liên hệ điều dưỡng')}
                       </Typography>
                       <Button size="small" href={`/man-hinh-so/${p.lichKhamId}`} target="_blank">
                         Mở màn hình số

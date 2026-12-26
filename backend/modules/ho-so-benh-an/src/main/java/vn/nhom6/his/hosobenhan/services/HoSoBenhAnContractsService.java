@@ -44,6 +44,12 @@ public class HoSoBenhAnContractsService implements HoSoBenhAnContracts {
 
     @Override
     @Transactional(readOnly = true)
+    public List<Long> phieuDaNhanKham(long lichKhamId) {
+        return benhAnRepository.phieuDaNhanKham(lichKhamId, TrangThaiBenhAn.CHO_KHAM);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<LichSuKham> lichSuCuaBenhNhan(long benhNhanId) {
         return benhAnRepository.findByBenhNhanIdAndDaXoaFalseOrderByIdDesc(benhNhanId).stream()
                 .map(b -> new LichSuKham(b.getId(), b.getLichKhamId(), b.getTrangThai().name(), b.getChanDoan(),

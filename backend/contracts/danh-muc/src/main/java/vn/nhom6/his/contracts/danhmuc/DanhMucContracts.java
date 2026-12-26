@@ -33,7 +33,9 @@ public interface DanhMucContracts {
     SoXetNghiem capSoXetNghiem(int dichVuId);
 
     /** Gọi tiếp 5 số của phòng xét nghiệm (BR-17): {@code so_xn_dang_goi = min(+5, so_xn_lon_nhat)}. */
-    SoXetNghiem goiTiepXetNghiem(int phongId);
+    SoXetNghiem khoaSoXetNghiem(int phongId);
+
+    SoXetNghiem goiTiepXetNghiem(int phongId, int so);
 
     /** Số đang gọi / lớn nhất của phòng xét nghiệm hôm nay. */
     SoXetNghiem soXetNghiem(int phongId);

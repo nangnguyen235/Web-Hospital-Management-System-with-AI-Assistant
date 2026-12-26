@@ -11,6 +11,11 @@ public interface BenhAnRepository extends JpaRepository<BenhAn, Long> {
 
     Optional<BenhAn> findByPhieuDatKhamId(Long phieuDatKhamId);
 
+    @org.springframework.data.jpa.repository.Query("""
+            select b.phieuDatKhamId from BenhAn b where b.lichKhamId = ?1 and b.daXoa = false and b.trangThai <> ?2
+            """)
+    List<Long> phieuDaNhanKham(Long lichId, TrangThaiBenhAn choKham);
+
     List<BenhAn> findByLichKhamIdAndDaXoaFalse(Long lichKhamId);
 
     List<BenhAn> findByBenhNhanIdAndDaXoaFalseOrderByIdDesc(Long benhNhanId);

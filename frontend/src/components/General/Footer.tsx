@@ -17,18 +17,18 @@ const LIEN_KET = [
 
 export default function Footer() {
   return (
-    <Box component="footer" id="lien-he" sx={{ bgcolor: '#fff', borderTop: '1px solid', borderColor: 'divider' }}>
+    <Box component="footer" id="lien-he" sx={{ bgcolor: MAU.nenDatKham, borderTop: '1px solid', borderColor: 'divider' }}>
       <Container maxWidth="lg" sx={{ py: 5 }}>
         <Grid container spacing={4}>
           <Grid size={{ xs: 12, md: 4 }}>
             <Logo coChu={28} />
             <Typography sx={{ mt: 2, color: 'text.secondary' }}>
-              Hệ thống đặt khám ngoại trú: đặt trước, thanh toán VNPAY, theo dõi số thứ tự và kết quả xét nghiệm trực tuyến.
+              {BRAND.khauHieu}
             </Typography>
           </Grid>
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <Typography sx={{ fontWeight: 700, mb: 1.5, color: MAU.chinh }}>LIÊN HỆ</Typography>
-            <Typography>Địa chỉ: {BRAND.diaChi}</Typography>
+            <Typography>{BRAND.diaChi}</Typography>
             <Typography>Hotline: {BRAND.hotline}</Typography>
             <Typography>Email: {BRAND.email}</Typography>
             <Typography>Website: {BRAND.website}</Typography>
@@ -49,7 +49,7 @@ export default function Footer() {
           </Grid>
         </Grid>
       </Container>
-      <Box sx={{ bgcolor: MAU.chinh, color: '#fff', py: 1.5, textAlign: 'center' }}>
+      <Box sx={{ bgcolor: MAU.xanhDam, color: '#fff', px: 6, py: 2, textAlign: 'center' }}>
         <Typography variant="body2">
           © {new Date().getFullYear()} {BRAND.tenDayDu} · Đồ án Nhóm 6 — ĐH Xây dựng Hà Nội
         </Typography>
