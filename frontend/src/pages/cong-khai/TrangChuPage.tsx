@@ -3,15 +3,9 @@ import CreditCardRoundedIcon from '@mui/icons-material/CreditCardRounded'
 import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded'
 import HowToRegRoundedIcon from '@mui/icons-material/HowToRegRounded'
 import LocalHospitalRoundedIcon from '@mui/icons-material/LocalHospitalRounded'
-import ChildCareRoundedIcon from '@mui/icons-material/ChildCareRounded'
-import HealingRoundedIcon from '@mui/icons-material/HealingRounded'
-import FaceRoundedIcon from '@mui/icons-material/FaceRounded'
-import HearingRoundedIcon from '@mui/icons-material/HearingRounded'
-import VisibilityRoundedIcon from '@mui/icons-material/VisibilityRounded'
-import PsychologyRoundedIcon from '@mui/icons-material/PsychologyRounded'
-import PregnantWomanRoundedIcon from '@mui/icons-material/PregnantWomanRounded'
-import MedicalServicesRoundedIcon from '@mui/icons-material/MedicalServicesRounded'
-import SvgIcon from '@mui/material/SvgIcon'
+import EventAvailableRoundedIcon from '@mui/icons-material/EventAvailableRounded'
+import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined'
+import ScienceOutlinedIcon from '@mui/icons-material/ScienceOutlined'
 import PersonSearchRoundedIcon from '@mui/icons-material/PersonSearchRounded'
 import Accordion from '@mui/material/Accordion'
 import AccordionDetails from '@mui/material/AccordionDetails'
@@ -35,30 +29,25 @@ import { danhMucApi, type Khoa } from '../../services/danhMuc'
 import { thongKeApi, type ThongKeTrangChu } from '../../services/thongKe'
 import { GRADIENT, hoatCanh, KHI_HOVER, MAU } from '../../theme'
 
-const KHOA: Record<string, [ReactNode, string]> = {
-  'Da liễu': [<FaceRoundedIcon />, '#A54F32'],
-  'Mắt': [<VisibilityRoundedIcon />, '#2168A7'],
-  'Ngoại tổng quát': [<HealingRoundedIcon />, MAU.chinh],
-  'Nội tổng quát': [<MedicalServicesRoundedIcon />, MAU.xanh],
-  'Nhi': [<ChildCareRoundedIcon />, '#99600B'],
-  'Sản phụ khoa': [<PregnantWomanRoundedIcon />, '#AF4071'],
-  'Tai Mũi Họng': [<HearingRoundedIcon />, MAU.chinh],
-  'Tim mạch': [<MonitorHeartRoundedIcon />, '#B8384C'],
-  'Thần kinh': [<PsychologyRoundedIcon />, '#6957A8'],
-  'Răng Hàm Mặt': [<SvgIcon><path d="M4 4Q6 1 12 3Q18 1 20 4C23 8 19 12 19 15Q18 22 16 22C13 22 15 14 12 14S11 22 8 22Q6 22 5 15C5 12 1 8 4 4" /></SvgIcon>, '#1571A1'],
+const ANH_KHOA: Record<string, string> = {
+  'Da liễu': 'da-lieu', 'Mắt': 'mat', 'Ngoại tổng quát': 'ngoai', 'Nội tổng quát': 'noi',
+  'Nhi': 'nhi', 'Sản phụ khoa': 'san', 'Tai Mũi Họng': 'tai-mui-hong', 'Tim mạch': 'tim-mach',
+  'Thần kinh': 'than-kinh', 'Răng Hàm Mặt': 'rang',
 }
 
-function BieuTuongKhoa({ ten }: { ten: string }) {
-  const [icon, mau] = KHOA[ten] ?? [<LocalHospitalRoundedIcon />, MAU.chinh]
-  return <Box sx={{ p: 1.5, borderRadius: 2, display: 'grid', bgcolor: alpha(mau, 0.1), color: mau }}>{icon}</Box>
-}
+const KHONG_GIAN = [
+  ['chan-doan', 'Đọc phim X-quang', 'Bác sĩ xem phim X-quang trên bảng sáng'],
+  ['mri', 'Chụp cộng hưởng từ', 'Máy chụp cộng hưởng từ trong phòng chẩn đoán hình ảnh'],
+  ['xet-nghiem', 'Phòng xét nghiệm', 'Kỹ thuật viên kiểm tra mẫu bên kính hiển vi'],
+  ['phong-benh', 'Phòng bệnh', 'Giường bệnh với rèm ngăn riêng từng khu vực'],
+]
 
 const DICH_VU = [
-  ['Đặt lịch khám', 'Chọn ngày và giờ', '/dat-kham/chon-ho-so', '0% 0%'],
-  ['Tìm bác sĩ', 'Theo chuyên khoa', '/tim-bac-si', '100% 0%'],
-  ['Phiếu khám', 'Xem số thứ tự', '/tai-khoan/phieu-kham', '0% 100%'],
-  ['Xét nghiệm', 'Tra cứu kết quả', '/tai-khoan/xet-nghiem', '100% 100%'],
-]
+  ['Đặt lịch khám', 'Chọn ngày và giờ', '/dat-kham/chon-ho-so', EventAvailableRoundedIcon],
+  ['Tìm bác sĩ', 'Theo chuyên khoa', '/tim-bac-si', PersonSearchRoundedIcon],
+  ['Phiếu khám', 'Xem số thứ tự', '/tai-khoan/phieu-kham', AssignmentOutlinedIcon],
+  ['Xét nghiệm', 'Tra cứu kết quả', '/tai-khoan/xet-nghiem', ScienceOutlinedIcon],
+] as const
 
 const QUY_TRINH: { icon: ReactNode; tieuDe: string; moTa: string }[] = [
   { icon: <HowToRegRoundedIcon />, tieuDe: 'Chọn hồ sơ', moTa: 'Đăng nhập, chọn hồ sơ người đi khám (tối đa 10 hồ sơ mỗi tài khoản).' },
@@ -107,7 +96,7 @@ export default function TrangChuPage() {
     <Box sx={{ bgcolor: 'white' }}>
       <Box component="section" sx={{ position: 'relative', bgcolor: '#E6F7F3', isolation: 'isolate' }}>
         <Container maxWidth="lg" sx={{ pt: { xs: 4, md: 9, lg: 10 }, pb: { md: 16 }, textAlign: { xs: 'center', md: 'left' } }}>
-          <Box sx={{ animation: hoatCanh('hienLen'), maxWidth: { xs: 550, md: '48%', lg: '53%' }, mx: { xs: 'auto', md: 0 } }}>
+          <Box sx={{ animation: hoatCanh('hienLen'), maxWidth: { xs: 550, md: '47%', lg: '49%' }, mx: { xs: 'auto', md: 0 } }}>
             <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, color: 'primary.main', fontWeight: 700, fontSize: 13, letterSpacing: '0.12em' }}>
               <MonitorHeartRoundedIcon /> THEHOS HOSPITAL
             </Box>
@@ -138,19 +127,25 @@ export default function TrangChuPage() {
             </Stack>
           </Box>
         </Container>
-        <Box component="img" src="/thehos-family.webp" alt="Bác sĩ trò chuyện với bé gái tại phòng khám" fetchPriority="high"
+        <Box component="img" src="/benh-vien/kham-benh.webp" alt="Bác sĩ trò chuyện với bé gái tại phòng khám" fetchPriority="high"
           sx={{
-            display: 'block', objectFit: 'cover', objectPosition: '65% 35%', '@media (min-width: 1760px)': { objectFit: 'contain', objectPosition: 'left', maskImage: 'linear-gradient(90deg, transparent, black 270px, black 720px, transparent 900px)' }, zIndex: -1,
-            position: { xs: 'relative', md: 'absolute' }, inset: { md: '0 0 0 auto' },
-            width: { xs: '100%', md: '60%', xl: 'calc(50% + 145px)' }, height: { xs: 'min(70vw, 410px)', md: '100%' },
-            mt: { xs: 1, md: 0 }, maskImage: { xs: 'linear-gradient(transparent, black 20%)', md: 'linear-gradient(90deg, transparent, black 32%)' },
+            display: 'block', objectFit: 'cover', objectPosition: '50% 35%', zIndex: -1,
+            position: { xs: 'relative', md: 'absolute' }, top: { md: 0 }, right: { md: 0 },
+            width: { xs: '100%', md: '51%' }, height: { xs: 'min(67vw, 410px)', md: '100%' },
+            mt: { xs: 2, md: 0 },
+            maskImage: { xs: 'linear-gradient(transparent, black 12%)', md: 'linear-gradient(90deg, transparent, black 15%)' },
+            '@media (min-width: 900px) and (max-width: 1160px)': {
+              height: '38vw', width: '49%', top: '45%', transform: 'translateY(-50%)',
+              maskImage: 'none', borderRadius: '32px 0 0 32px',
+            },
+            '@media (min-width: 1700px)': { width: '50%', objectPosition: '50% 28%' },
           }} />
       </Box>
 
       <Container maxWidth="lg" id="gioi-thieu" sx={{ position: 'relative', mt: { xs: -5, md: -7 }, scrollMarginTop: 100 }}>
         <Paper elevation={0} sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2,1fr)', md: 'repeat(4, minmax(0, 1fr))' },
           p: { xs: 1, md: 1.5 }, borderRadius: 3, boxShadow: '0 14px 42px #164E6315, 0 1px 4px #164E6310' }}>
-          {DICH_VU.map(([ten, phu, toi, viTri], i) => (
+          {DICH_VU.map(([ten, phu, toi, Icon], i) => (
             <CardActionArea key={toi} onClick={() => navigate(toi)} sx={{
               p: { xs: 1, sm: 2, md: 1.5, lg: 2 }, display: 'flex', gap: { xs: 0.5, sm: 1.5 },
               flexDirection: { xs: 'column', sm: 'row' }, textAlign: { xs: 'center', sm: 'left' },
@@ -158,9 +153,11 @@ export default function TrangChuPage() {
               '&::before': { display: { xs: 'none', md: i ? 'block' : 'none' }, content: '""', position: 'absolute', left: 0, height: '54%', width: '1px', bgcolor: 'divider' },
               [KHI_HOVER]: { '&:hover .service-icon': { transform: 'translateY(-4px)' } },
             }}>
-              <Box className="service-icon" aria-hidden sx={{ width: { xs: 54, lg: 72 }, aspectRatio: '1', flexShrink: 0,
-                backgroundImage: 'url(/thehos-services.webp)', backgroundSize: '200% 200%', backgroundPosition: viTri,
-                transition: 'transform 200ms ease' }} />
+              <Box className="service-icon" aria-hidden sx={{ width: { xs: 44, lg: 56 }, aspectRatio: '1', flexShrink: 0,
+                display: 'grid', placeItems: 'center', bgcolor: MAU.nenDatKham, color: 'primary.main', borderRadius: 2,
+                transition: 'transform 200ms ease' }}>
+                <Icon sx={{ fontSize: { xs: 26, lg: 32 } }} />
+              </Box>
               <Box>
                 <Typography sx={{ fontWeight: 700, fontSize: { xs: 15, lg: 18 } }}>{ten}</Typography>
                 <Typography sx={{ color: 'text.secondary', fontSize: { xs: 12, sm: 13, lg: 14 } }}>{phu}</Typography>
@@ -176,33 +173,25 @@ export default function TrangChuPage() {
         {khoa.length === 0 ? (
           <Typography sx={{ textAlign: 'center', color: 'text.secondary' }}>Chưa có chuyên khoa nào.</Typography>
         ) : (
-          <Grid container spacing={2}>
-            {khoa.map((k, i) => (
-              <Grid key={k.id} size={{ xs: 12, sm: 6, md: 4 }}>
-                <HienDan tre={Math.min(i, 8) * 60} caoDay>
-                  <Paper
-                    variant="outlined"
-                    sx={{
-                      height: '100%',
-                      overflow: 'hidden',
-                      [KHI_HOVER]: { '&:hover': { borderColor: 'secondary.main', boxShadow: 4, transform: 'translateY(-3px)' } },
-                    }}
-                  >
-                    <CardActionArea
-                      onClick={() => navigate(`/tim-bac-si?khoaId=${k.id}`)}
-                      sx={{ p: 2.5, height: '100%', display: 'flex', gap: 2, alignItems: 'flex-start', justifyContent: 'flex-start' }}
-                    >
-                      <BieuTuongKhoa ten={k.tenKhoa} />
-                      <Box>
-                        <Typography sx={{ fontWeight: 700 }}>{k.tenKhoa}</Typography>
-                        {k.moTa && <Typography variant="body2" color="text.secondary">{k.moTa}</Typography>}
-                      </Box>
-                    </CardActionArea>
-                  </Paper>
-                </HienDan>
-              </Grid>
+          <Box sx={{ display: 'grid', gap: { xs: 1.5, md: 2.5 }, gridTemplateColumns: {
+            xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(3, minmax(0, 1fr))', lg: 'repeat(5, minmax(0, 1fr))',
+          } }}>
+            {khoa.map(k => (
+              <Paper key={k.id} variant="outlined" sx={{ overflow: 'hidden',
+                [KHI_HOVER]: { '&:hover': { borderColor: MAU.chinh, boxShadow: 4, transform: 'translateY(-3px)' } },
+              }}>
+                <CardActionArea onClick={() => navigate(`/tim-bac-si?khoaId=${k.id}`)}
+                  sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'start', height: '100%', textAlign: 'left' }}>
+                  <Box component="img" loading="lazy" alt="" src={`/benh-vien/${ANH_KHOA[k.tenKhoa] ?? 'hanh-lang'}.webp`}
+                    sx={{ width: '100%', aspectRatio: '3 / 2', objectFit: 'cover', objectPosition: '50% 36%' }} />
+                  <Box sx={{ width: '100%', p: { xs: 1.5, md: 2 } }}>
+                    <Typography sx={{ fontSize: { xs: 15, md: 17 }, fontWeight: 700, mb: 0.5 }}>{k.tenKhoa}</Typography>
+                    {k.moTa && <Typography variant="body2" color="text.secondary">{k.moTa}</Typography>}
+                  </Box>
+                </CardActionArea>
+              </Paper>
             ))}
-          </Grid>
+          </Box>
         )}
       </Container>
 
@@ -284,6 +273,19 @@ export default function TrangChuPage() {
           </Grid>
         </Container>
       </Box>
+
+      <Container maxWidth="lg" sx={{ pt: 8 }}>
+        <TieuDeMuc id="hinh-anh" tieuDe="Không gian bệnh viện" phu="Ảnh minh họa các khu vực khám và điều trị" />
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' }, gap: { xs: 1.5, md: 2.5 } }}>
+          {KHONG_GIAN.map(([tep, ten, moTa]) => (
+            <Box component="figure" key={tep} sx={{ m: 0 }}>
+              <Box component="img" loading="lazy" src={`/benh-vien/${tep}.webp`} alt={moTa}
+                sx={{ display: 'block', width: '100%', aspectRatio: '5 / 4', objectFit: 'cover', borderRadius: 2 }} />
+              <Typography component="figcaption" sx={{ mt: 1.5, fontWeight: 600, textAlign: 'center' }}>{ten}</Typography>
+            </Box>
+          ))}
+        </Box>
+      </Container>
 
       {/* Thắc mắc */}
       <Box sx={{ bgcolor: '#fff', py: 8 }}>

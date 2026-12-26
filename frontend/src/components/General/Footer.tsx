@@ -35,6 +35,9 @@ export default function Footer() {
           </Grid>
           <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <Typography sx={{ fontWeight: 700, mb: 1.5, color: MAU.chinh }}>LIÊN KẾT</Typography>
+            <Link href="/nguon-anh.html" underline="hover" sx={{ display: 'block', color: 'text.primary', mb: 0.5 }}>
+              Nguồn ảnh minh họa
+            </Link>
             {LIEN_KET.map((l) => (
               <Link key={l.toi} component={RouterLink} to={l.toi} underline="hover" sx={{ display: 'block', color: 'text.primary', mb: 0.5 }}>
                 {l.nhan}
