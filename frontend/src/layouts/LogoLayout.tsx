@@ -15,7 +15,7 @@ export default function LogoLayout() {
           overflow: 'hidden',
           flex: 1, display: { xs: 'none', md: 'flex' },
           alignItems: 'flex-end', p: 6, m: 2.5, borderRadius: 4, color: 'white',
-          background: 'linear-gradient(0deg, #083543ee, #08354300 52%), url(/thehos-family.webp) 68% center / cover',
+          background: 'linear-gradient(0deg, #083543ee, #08354300 52%), url(/benh-vien/hanh-lang.webp) 38% center / cover',
         }}
       >
         <Box sx={{ maxWidth: 460, animation: hoatCanh('hienRa') }}>

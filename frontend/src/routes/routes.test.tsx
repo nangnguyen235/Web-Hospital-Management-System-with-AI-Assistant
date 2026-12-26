@@ -54,6 +54,10 @@ describe('router + layout (smoke test)', () => {
     expect(screen.getByRole('button', { name: 'Đặt khám ngay' })).toBeInTheDocument()
     expect(await screen.findByText('42')).toBeInTheDocument()
     expect(await screen.findByText('Khám và điều trị bệnh tim')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /Bác sĩ trò chuyện/ })).toHaveAttribute('src', '/benh-vien/kham-benh.webp')
+    expect(screen.getByRole('button', { name: /Tim mạch/ }).querySelector('img')).toHaveAttribute('src', '/benh-vien/tim-mach.webp')
+    expect(screen.getAllByRole('figure')).toHaveLength(4)
+    expect(screen.getByRole('link', { name: 'Nguồn ảnh minh họa' })).toHaveAttribute('href', '/nguon-anh.html')
   })
 
   it('Admin vào được trang quản lý khoa', async () => {
