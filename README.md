@@ -1,6 +1,6 @@
 # TheHos — Hệ thống quản lý bệnh viện tích hợp AI (HIS)
 
-Đồ án Nhóm 6, học phần 608819 — ĐH Xây dựng Hà Nội. Khám **ngoại trú**:
+Đồ án — ĐH Xây dựng Hà Nội. Khám **ngoại trú**:
 - bệnh nhân đặt khám trực tuyến, thanh toán VNPAY;
 - điều dưỡng tiếp nhận, gọi số;
 - bác sĩ khám, chỉ định xét nghiệm, kê đơn.
@@ -52,10 +52,10 @@ Triển khai lên Cloudflare + EC2: GitHub Actions tự chạy khi đẩy nhánh
 
 | Thành viên | Vai trò |
 | --- | --- |
-| Nguyễn Minh Năng | Nhóm trưởng, backend |
-| Nguyễn Thị Thu Hoài | DevOps |
-| Đào Xuân Hoà | Backend, nghiệp vụ |
-| Lê Việt Anh | Frontend |
+| Nguyễn Minh Năng | Nhóm trưởng, backend , Ai plan|
+| Nguyễn Thị Thu Hoài | DevOps , Ai conf|
+| Đào Xuân Hoà | Backend, nghiệp vụ , Ai data|
+| Lê Việt Anh | Frontend , Ai data |
 
 ## Tài liệu
 
