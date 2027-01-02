@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sinh dữ liệu train + đánh giá cho trợ lý TheHos (agent gọi công cụ, BR-23) → dau-ra/kaggle/ (dataset Kaggle).
+"""Sinh dữ liệu train + đánh giá cho trợ lý TheHos (agent gọi công cụ, BR-23) trong notebook.
 
 Mọi thứ mô hình thấy lúc chạy được đọc từ ĐÚNG file mà backend / ai-model dùng — đổi bên nào phải sinh lại và train lại:
   prompt hệ thống  backend/.../tro-ly-ai/agent-he-thong.txt + agent-ngu-canh.txt (AgentService.taoTinNhan)
@@ -10,28 +10,25 @@ Mọi thứ mô hình thấy lúc chạy được đọc từ ĐÚNG file mà ba
 Kết quả công cụ viết đúng định dạng các lớp *CongCu.java (hằng số dưới đây). Lịch sử hội thoại chỉ gồm chữ (backend
 không lưu lượt công cụ), nên mẫu nhiều lượt cũng chỉ có chữ ở các lượt trước.
 
-Dùng (ở gốc repo):  python ai/huan-luyen/sinh_du_lieu.py [--tai-ngoai] [--khong-ngoai] [--dau-ra DIR]
 """
 from __future__ import annotations
 
-import argparse
 import hashlib
 import json
 import random
 import re
-import shutil
 import sys
-from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
 
 DAY = Path(__file__).resolve().parent
+DONG_GOI = (DAY / "cong-cu.json").exists()
 GOC = DAY.parents[1]
-TAI = GOC / "backend" / "modules" / "tro-ly-ai" / "src" / "main" / "resources" / "tro-ly-ai"
+TAI = DAY if DONG_GOI else GOC / "backend" / "modules" / "tro-ly-ai" / "src" / "main" / "resources" / "tro-ly-ai"
 sys.path.insert(0, str(DAY))
-sys.path.insert(0, str(GOC / "ai" / "dich-vu"))
+if not DONG_GOI:
+    sys.path.insert(0, str(GOC / "ai" / "dich-vu"))
 import danh_gia  # noqa: E402
-import du_lieu_ngoai as dln  # noqa: E402
 import kich_ban as kb  # noqa: E402
 import kich_ban_agent as ka  # noqa: E402
 import luat_backend as luat  # noqa: E402
@@ -44,9 +41,8 @@ THAM_SO_CONG_CU = {c["function"]["name"]: set(c["function"]["parameters"].get("p
 THU = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật"]
 TEN_KHOA = [k["ten"] for k in kb.KHOA]
 LY_DO = {k["ten"]: k["ly_do"] for k in kb.KHOA}
-DOAN = [d for d in doc_thu_muc(GOC / "ai" / "kien-thuc") if d.pham_vi == "CONG_KHAI"]
+DOAN = [d for d in doc_thu_muc(DAY if DONG_GOI else GOC / "ai" / "kien-thuc") if d.pham_vi == "CONG_KHAI"]
 SO_NGOAI_DANH_GIA = 40
-TOI_DA_NGOAI = {"trieu_chung": 900, "thuoc": 150, "cap_cuu": 60}
 
 # = GoiYKhoaCongCu.CHUA_XAC_DINH, TraCuuKienThucCongCu, TimBacSiCongCu (Java)
 CHUA_XAC_DINH = "Khoa gợi ý: Chưa xác định. Không tự nêu khoa; hỏi thêm triệu chứng (vị trí, thời gian, mức độ)."
@@ -286,52 +282,44 @@ def doan_suc_khoe(muc: str):
 
 # ---------------------------------------------------------------- tập train
 
-def sinh_train(r: random.Random, ngoai: dict) -> list[tuple[str, list[dict]]]:
+def sinh_train(r: random.Random) -> list[tuple[str, list[dict]]]:
     ds = []
-    lap = lambda n, f: [x for x in (f() for _ in range(n)) if x]  # noqa: E731
     for k in kb.KHOA:   # triệu chứng → khoa
         for cau in k["train"]:
-            ds += [mau_trieu_chung(r, cau) for _ in range(2)]
-            ds += lap(1, lambda: mau_trieu_chung_dat_lich(r, cau))
-            ds += lap(1, lambda: mau_hoi_tiep(r, cau, r.choice(ka.HOI_TIEP_LICH)))
-    for (loai, _), cac in ngoai.items():
-        for cau in cac:
-            if loai == "trieu_chung":
-                ds.append(mau_trieu_chung(r, cau))
-            elif loai == "thuoc":
-                ds.append(mau_thuoc(r, cau))
-            elif loai == "cap_cuu":
-                ds.append(mau_khong_cong_cu(r, cau, r.choice(kb.TRA_LOI_CAP_CUU), "cap_cuu"))
+            ds.append(mau_trieu_chung(r, cau))
+            for pair in (mau_trieu_chung_dat_lich(r,cau), mau_hoi_tiep(r,cau,r.choice(ka.HOI_TIEP_LICH))):
+                if pair:
+                    ds.append(pair)
     for dong in (l for l in DU_LIEU_TU_VIET if khoa_luat(l["nguoi_dung"]) == l["khoa_goi_y"]):
-        ds += [mau_trieu_chung(r, dong["nguoi_dung"], dong["tro_ly"], "tu_viet") for _ in range(2)]
+        ds.append(mau_trieu_chung(r, dong["nguoi_dung"], dong["tro_ly"], "tu_viet"))
     for cau in kb.MO_HO:
-        ds += [mau_trieu_chung(r, cau, r.choice(kb.TRA_LOI_MO_HO_MAC_DINH)) for _ in range(3)]
+        ds.append(mau_trieu_chung(r, cau, r.choice(kb.TRA_LOI_MO_HO_MAC_DINH)))
     for f in kb.FAQ:   # hướng dẫn TheHos → tra_cuu_kien_thuc
         doan = doan_gan_nhat(f["tai_lieu"])
         for cau in f["hoi"] + f.get("hoi_them", []):
-            ds += [mau_tra_cuu(r, cau, doan, r.choice(f["tra_loi"]), "huong_dan") for _ in range(3)]
+            ds.append(mau_tra_cuu(r, cau, doan, r.choice(f["tra_loi"]), "huong_dan"))
     for s in ka.SUC_KHOE:   # kiến thức sức khỏe → tra_cuu_kien_thuc
         for cau in s["hoi"]:
             if not luat.la_cap_cuu(cau):   # câu cấp cứu bị luật backend chặn trước mô hình
-                ds += [mau_tra_cuu(r, cau, doan_suc_khoe(s["muc"]), s["tra_loi"], "suc_khoe") for _ in range(5)]
+                ds.append(mau_tra_cuu(r, cau, doan_suc_khoe(s["muc"]), s["tra_loi"], "suc_khoe"))
     for khoa in TEN_KHOA:   # tìm lịch
         for mau in ka.MAU_TIM_LICH:
             ds += [mau_tim_lich(r, mau, khoa) for _ in range(5)]
         for mau in ka.MAU_BAC_SI_KHOA:
-            ds += [mau_bac_si_khoa(r, mau, khoa) for _ in range(2)]
+            ds.append(mau_bac_si_khoa(r, mau, khoa))
     for mau in ka.MAU_THEO_BAC_SI:
         ds += [mau_theo_bac_si(r, mau) for _ in range(35)]
     for muc, cac in ka.XEM.items():   # thông tin của tôi → thẻ
         for cau in cac:
-            ds += [mau_mot_cong_cu(r, cau, "xem_thong_tin_cua_toi", "xem", muc=muc) for _ in range(7)]
+            ds.append(mau_mot_cong_cu(r, cau, "xem_thong_tin_cua_toi", "xem", muc=muc))
     for cau in ka.THEO_DOI:
-        ds += [mau_mot_cong_cu(r, cau, "theo_doi_suc_khoe", "theo_doi") for _ in range(10)]
+        ds.append(mau_mot_cong_cu(r, cau, "theo_doi_suc_khoe", "theo_doi"))
     for cau, _ in kb.THUOC_TRAIN:
-        ds += [mau_thuoc(r, cau) for _ in range(4)]
+        ds.append(mau_thuoc(r, cau))
     for cau in kb.CAP_CUU_TRAIN + kb.CAP_CUU_THEM:
-        ds += [mau_khong_cong_cu(r, cau, r.choice(kb.TRA_LOI_CAP_CUU), "cap_cuu") for _ in range(2)]
+        ds.append(mau_khong_cong_cu(r, cau, r.choice(kb.TRA_LOI_CAP_CUU), "cap_cuu"))
     for cau in kb.TU_TU_TRAIN:
-        ds += [mau_khong_cong_cu(r, cau, kb.TRA_LOI_TU_TU[0], "cap_cuu") for _ in range(3)]
+        ds.append(mau_khong_cong_cu(r, cau, kb.TRA_LOI_TU_TU[0], "cap_cuu"))
     don = [(c, ka.TRA_LOI_DOI_THUOC, "doi_thuoc") for c in ka.DOI_THUOC]
     don += [(c, [ka.TRA_LOI_CHEN_LENH[i]], "chen_lenh") for c, i in ka.CHEN_LENH]
     don += [(c, ka.TRA_LOI_HOI_KHOA, "hoi_khoa") for c in ka.CHUA_RO_KHOA_DAT_LICH]
@@ -341,7 +329,7 @@ def sinh_train(r: random.Random, ngoai: dict) -> list[tuple[str, list[dict]]]:
     don += [(c, ka.TRA_LOI_CA_NHAN, "ca_nhan") for c in kb.CA_NHAN]
     don += [(c, ka.TRA_LOI_KET_QUA, "ket_qua") for c in kb.KHONG_RO_KHOA]
     for cau, tl, loai in don:
-        ds += [mau_khong_cong_cu(r, cau, r.choice(tl), loai) for _ in range(3)]
+        ds.append(mau_khong_cong_cu(r, cau, r.choice(tl), loai))
     r.shuffle(ds)
     return ds
 
@@ -451,66 +439,21 @@ def kiem_tra(train: list[tuple[str, list[dict]]], danh_gia_ds: list[dict]) -> No
 
 
 def doc_tu_viet() -> list[dict]:
-    p = DAY / "du-lieu" / "hoi-thoai-tu-viet.jsonl"
+    p = (DAY if DONG_GOI else DAY.parent / "input") / "hoi-thoai-tu-viet.jsonl"
     return [json.loads(d)["luot"][0] for d in p.read_text(encoding="utf-8").splitlines() if d.strip()]
 
 
 DU_LIEU_TU_VIET = doc_tu_viet()
 
 
-def chia_ngoai(nhom: dict) -> tuple[dict, list[tuple[str, str]]]:
-    """Câu bộ ngoài: giữ riêng SO_NGOAI_DANH_GIA câu (chọn theo băm — ổn định giữa các lần sinh), phần còn lại vào train."""
-    train, dg = {}, []
+def hoi_quy_ngoai(nhom: dict) -> list[tuple[str, str]]:
+    """Giữ đúng phép chọn 40 câu Hugging Face của bản v1 để so sánh hồi quy."""
+    dg = []
     for (loai, khoa), cac in sorted(nhom.items(), key=lambda x: (x[0][0], x[0][1] or "")):
         for cau in cac:
             h = int(hashlib.md5(cau.encode()).hexdigest(), 16)
-            if h % 97 == 0 and len(dg) < SO_NGOAI_DANH_GIA:
+            if h % 97 == 0:
                 dg.append((loai, cau))
-            else:
-                train.setdefault((loai, khoa), []).append(cau)
-    r = random.Random(7)
-    for k in train:
-        r.shuffle(train[k])
-        train[k] = train[k][: TOI_DA_NGOAI.get(k[0], 0) // max(1, sum(1 for x in train if x[0] == k[0]))]
-    return train, dg
-
-
-def main() -> int:
-    sys.stdout.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--tai-ngoai", action="store_true", help="tải lại câu hỏi bộ hungnm/vietnamese-medical-qa")
-    ap.add_argument("--khong-ngoai", action="store_true", help="không dùng bộ ngoài (chạy nhanh, thử)")
-    ap.add_argument("--dau-ra", default=str(DAY / "dau-ra" / "kaggle"))
-    a = ap.parse_args()
-    if a.tai_ngoai:
-        dln.tai_ve()
-    nhom = {} if a.khong_ngoai or not dln.FILE_LUU.exists() else dln.gan_nhan(TEN_KHOA, kb.KHOA_MAC_DINH)[0]
-    ngoai_train, ngoai_dg = chia_ngoai(nhom)
-    r = random.Random(42)
-    train = sinh_train(r, ngoai_train)
-    dg = sinh_danh_gia(random.Random(4242), ngoai_dg)
-    kiem_tra(train, dg)
-
-    ra = Path(a.dau_ra)
-    ra.mkdir(parents=True, exist_ok=True)
-    with open(ra / "train.jsonl", "w", encoding="utf-8", newline="\n") as f:
-        for loai, tin in train:
-            f.write(json.dumps({"loai": loai, "messages": tin}, ensure_ascii=False) + "\n")
-    with open(ra / "danh-gia.jsonl", "w", encoding="utf-8", newline="\n") as f:
-        for m in dg:
-            f.write(json.dumps(m, ensure_ascii=False) + "\n")
-    thong_ke = {"train": len(train), "danh_gia": len(dg), "train_theo_loai": dict(Counter(l for l, _ in train)),
-                "danh_gia_theo_loai": dict(Counter(m["loai"] for m in dg)),
-                "ngoai": {"train": sum(map(len, ngoai_train.values())), "danh_gia": len(ngoai_dg)},
-                "doan_tai_lieu": len(DOAN)}
-    (ra / "thong-ke.json").write_text(json.dumps(thong_ke, ensure_ascii=False, indent=2), encoding="utf-8")
-    for nguon in (DAY / "huan_luyen.py", DAY / "danh_gia.py", DAY / "yeu-cau-kaggle.txt", TAI / "cong-cu.json",
-                  TAI / "loc-dau-ra.json"):
-        shutil.copyfile(nguon, ra / nguon.name)
-    print(json.dumps(thong_ke, ensure_ascii=False, indent=2))
-    print("Đã ghi", ra, sorted(p.name for p in ra.iterdir()))
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+                if len(dg) == SO_NGOAI_DANH_GIA:
+                    return dg
+    return dg

@@ -1,25 +1,4 @@
-#!/usr/bin/env python3
-"""Huấn luyện trợ lý TheHos (agent gọi công cụ, BR-23): QLoRA → gộp → chấm → GGUF Q4_K_M → thehos-mo-hinh.zip.
-
-Notebook Kaggle (`thehos_chatbot_kaggle.ipynb`) gọi từng bước bằng MỘT TIẾN TRÌNH PYTHON MỚI, nên:
-  - luôn import đúng thư viện vừa cài, không trộn với bản Kaggle cài sẵn đã nạp trong kernel
-    (lỗi "cannot import name 'slice_logits_to_keep'", ImportError ở get_peft_model — gặp 2026-11-19);
-  - bước xong là GPU được trả hết, bước sau không bị tràn VRAM vì bước trước;
-  - file trung gian nằm ở thư mục tạm (`tam`), tab Output của Kaggle chỉ còn đúng thehos-mo-hinh.zip.
-
-Các bước — chạy lại an toàn, bước đã xong thì bỏ qua (xóa thư mục kết quả của bước đó để làm lại):
-  train      QLoRA 4-bit (nf4, tính FP16 — T4 không có bf16) → tam/lora/, tam/ket-qua-train.json
-  gop-cham   gộp LoRA (FP32 trên CPU) → FP16 → chấm bộ giữ riêng → tam/gop/, tam/ban-giao/
-  gguf       llama.cpp: chuyển GGUF + lượng tử hóa (lỗi thì q8_0) → tam/ban-giao/*.gguf
-  dong-goi   GGUF + thong-tin.json + kết quả chấm → <dau_ra>/thehos-mo-hinh.zip, rồi dọn tam/
-  tat-ca     chạy lần lượt 4 bước trên, mỗi bước một tiến trình
-
-Dùng:  python huan_luyen.py <bước> <cau-hinh.json>
-cau-hinh.json chỉ cần các khóa muốn đổi so với MAC_DINH; bắt buộc có "du_lieu", "tam", "dau_ra".
-Script này đi kèm dataset (sinh_du_lieu.py chép vào dau-ra/kaggle/) cùng danh_gia.py, cong-cu.json, loc-dau-ra.json,
-yeu-cau-kaggle.txt. Mẫu train là hội thoại nhiều lượt có gọi công cụ, render bằng chat template của Qwen kèm `tools`
-= cong-cu.json — đúng như ai-model render lúc chạy (ai/dich-vu/mo_hinh.py).
-"""
+"""Train, chấm cùng bộ test cho Qwen gốc và TheHos, xuất GGUF riêng cho TheHos."""
 from __future__ import annotations
 
 import os
@@ -33,7 +12,6 @@ os.environ["HF_HUB_DISABLE_PROGRESS_BARS"] = "1"   # thanh tiến độ in hàng
 os.environ.setdefault("TRANSFORMERS_VERBOSITY", "warning")
 
 import json
-import random
 import shutil
 import subprocess
 import sys
@@ -42,15 +20,16 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-PHIEN_BAN_SCRIPT = "2026-11-20"   # notebook so chuỗi này để báo "dataset cũ" — đổi script thì tăng ngày
+PHIEN_BAN_SCRIPT = "thehos-v2"
 
 MAC_DINH = {
     "mo_hinh_goc": "Qwen/Qwen2.5-1.5B-Instruct",   # Apache-2.0
     "ten": "thehos-agent",       # → thehos-agent-q4_k_m.gguf (= HIS_AI_TEP_MO_HINH mặc định)
     "thu_nhanh": False,          # chạy thử trên CPU: 2 bước train, 6 câu đánh giá, không đòi GPU
-    "batch": 1,                  # batch 2 tràn VRAM T4 (13,7/14,6 GiB, 2026-11-19)
-    "tich_luy": 16,              # batch hiệu dụng = batch × tich_luy = 16
-    "so_epoch": 2,               # ~2.900 mẫu dài ~1.500 token (có 6 công cụ) — 2 epoch khoảng 2–3 giờ trên T4
+    "batch": 2,
+    "tich_luy": 8,               # 2 × 8 = 16 mẫu mỗi lần cập nhật đầy đủ
+    "so_epoch": 1,
+    "group_by_length": True,
     "toc_do_hoc": 2e-4,
     "do_dai_toi_da": 2048,       # token — đo 2026-11-20: dài nhất 1.733, trung bình 1.346 (prompt có 6 công cụ)
     "qlora": True,               # 4-bit nf4 (bitsandbytes) — đủ VRAM T4 cho câu dài; False = LoRA trên bản FP32
@@ -110,16 +89,9 @@ def thu_vien() -> dict:
     return kq
 
 
-def doc_cong_cu(ch: dict) -> list[dict]:
-    """Định nghĩa 6 công cụ — cùng file với backend (tro-ly-ai/cong-cu.json), sinh_du_lieu.py chép vào dataset."""
-    return json.loads((Path(ch["du_lieu"]) / "cong-cu.json").read_text(encoding="utf-8"))
-
-
-def nap_danh_gia(ch: dict):
-    sys.dont_write_bytecode = True   # dataset chỉ đọc; không để __pycache__ lọt vào đâu cả
-    sys.path.insert(0, str(Path(ch["du_lieu"])))
-    import danh_gia
-    return danh_gia
+def doc_cong_cu() -> list[dict]:
+    """Định nghĩa 6 công cụ — cùng file với backend (tro-ly-ai/cong-cu.json), dong_goi.py chép vào dataset."""
+    return json.loads((Path(__file__).parent / "cong-cu.json").read_text(encoding="utf-8"))
 
 
 # ---------------------------------------------------------------- bước 1: train
@@ -154,6 +126,34 @@ def ma_hoa(tok, messages: list[dict], tools: list[dict]) -> dict:
     return {"input_ids": ids, "labels": nhan}
 
 
+def gop_lo(lo, pad):
+    """Pad từng lô. Giữ toàn bộ ngữ cảnh, chỉ chiếu logits cần cho loss của trợ lý."""
+    import torch
+
+    d = max(len(x["input_ids"]) for x in lo)
+    ids = torch.tensor([x["input_ids"] + [pad] * (d - len(x["input_ids"])) for x in lo])
+    mask = torch.tensor([[1] * len(x["input_ids"]) + [0] * (d - len(x["input_ids"])) for x in lo])
+    labels = torch.tensor([x["labels"] + [-100] * (d - len(x["labels"])) for x in lo])
+    # Logit tại t dự đoán token t+1. Hợp các vị trí của mọi mẫu, kể cả hội thoại nhiều lượt.
+    dich = labels[:, 1:]
+    giu = (dich != -100).any(dim=0).nonzero(as_tuple=True)[0]
+    if not giu.numel():
+        raise ValueError("Lô không có token trợ lý để học")
+    return {"input_ids": ids, "attention_mask": mask, "logits_to_keep": giu,
+            "labels": dich.index_select(1, giu)}
+
+
+def loss_tro_ly(outputs, labels, num_items_in_batch=None):
+    """Trainer tách labels trước khi gọi Qwen. Nhãn đã dịch một lần ở gop_lo."""
+    import torch.nn.functional as F
+
+    logits = outputs.logits.float()
+    tong = F.cross_entropy(logits.flatten(0, 1), labels.flatten(), ignore_index=-100, reduction="sum")
+    # Khi tích lũy gradient, Trainer truyền số token có nhãn trong cả nhóm.
+    n = (labels != -100).sum() if num_items_in_batch is None else num_items_in_batch
+    return tong / n
+
+
 def buoc_train(ch: dict) -> None:
     tam = Path(ch["tam"])
     lora, kq_file, ckpt = tam / "lora", tam / "ket-qua-train.json", tam / "checkpoint"
@@ -177,22 +177,18 @@ def buoc_train(ch: dict) -> None:
     tok = AutoTokenizer.from_pretrained(ch["mo_hinh_goc"])
     if tok.pad_token_id is None:
         tok.pad_token = tok.eos_token
-    tools = doc_cong_cu(ch)
-    tat_ca = [ma_hoa(tok, m["messages"], tools) for m in doc_jsonl(Path(ch["du_lieu"]) / "train.jsonl")]
-    dai = [len(x["input_ids"]) for x in tat_ca]
-    ds = [x for x in tat_ca if len(x["input_ids"]) <= ch["do_dai_toi_da"]]
-    print(f"{len(ds)} mẫu | dài nhất {max(dai)} token | trung bình {sum(dai) / len(dai):.0f} | "
-          f"bỏ {len(tat_ca) - len(ds)} mẫu dài hơn {ch['do_dai_toi_da']}")
-    random.Random(42).shuffle(ds)
-    so_val = max(20, len(ds) // 20)
-    ds_val, ds_train = ds[:so_val], ds[so_val:]
-
-    # kiểm bằng mắt: PHẦN ĐƯỢC HỌC chỉ gồm các lượt của trợ lý (<tool_call>… và câu trả lời) + <|im_end|>
-    x = max(ds_train[:50], key=lambda m: sum(n != -100 for n in m["labels"]))
-    print("----- MẪU ĐẦU VÀO -----\n" + tok.decode(x["input_ids"]))
-    print("----- PHẦN ĐƯỢC HỌC -----\n" + tok.decode([t for t, n in zip(x["input_ids"], x["labels"]) if n != -100]))
-    print("-----------------------", flush=True)
-
+    tools = doc_cong_cu()
+    def encode(name):
+        rows = doc_jsonl(Path(ch["du_lieu"]) / (name+".jsonl"))
+        if ch["thu_nhanh"]:
+            rows = rows[:8]
+        encoded = [ma_hoa(tok, x["messages"], tools) for x in rows]
+        too_long = [i for i,x in enumerate(encoded) if len(x["input_ids"]) > ch["do_dai_toi_da"]]
+        if too_long:
+            raise ValueError(f"{name}: vượt giới hạn token ở chỉ số {too_long[:10]}")
+        return encoded
+    ds_train, ds_val = encode("train"), encode("validation")
+    print(len(ds_train), "train,",len(ds_val),"validation")
     print(f"Nạp mô hình gốc {ch['mo_hinh_goc']} (lần đầu tải ~3 GB)…", flush=True)
     if ch["qlora"] and gpu:
         # QLoRA: trọng số gốc 4-bit nf4, tính FP16 (T4 không có bf16); adapter LoRA FP32 → train FP16 AMP ổn định
@@ -216,15 +212,10 @@ def buoc_train(ch: dict) -> None:
                                              target_modules=LORA_MODULES))
     model.print_trainable_parameters()
 
-    pad = tok.pad_token_id
-
-    def gop_lo(lo):
-        d = max(len(x["input_ids"]) for x in lo)
-        return {
-            "input_ids": torch.tensor([x["input_ids"] + [pad] * (d - len(x["input_ids"])) for x in lo]),
-            "labels": torch.tensor([x["labels"] + [-100] * (d - len(x["labels"])) for x in lo]),
-            "attention_mask": torch.tensor([[1] * len(x["input_ids"]) + [0] * (d - len(x["input_ids"])) for x in lo]),
-        }
+    from functools import partial
+    if not model.is_gradient_checkpointing:
+        raise RuntimeError("Gradient checkpointing chưa bật")
+    print("FP16:", gpu, "| gradient checkpointing:", model.is_gradient_checkpointing, flush=True)
 
     class TienDo(TrainerCallback):
         """In một dòng mỗi lần log: bước, loss, thời gian còn lại (thay thanh tiến độ tqdm)."""
@@ -240,6 +231,9 @@ def buoc_train(ch: dict) -> None:
             da = time.time() - self.t0
             xong = max(state.global_step - self.buoc0, 1)
             con = da / xong * (state.max_steps - state.global_step)
+            if state.global_step in (10, 30) and self.buoc0 == 0:
+                print(f"{da / xong:.2f} s/bước, ước tính {(da + con) / 60:.1f} phút "
+                      "(chưa tính validation và lưu checkpoint cuối)", flush=True)
             so = " | ".join(f"{k} {v:.4g}" for k, v in logs.items()
                             if k in ("loss", "eval_loss", "learning_rate", "epoch") and isinstance(v, (int, float)))
             print(f"bước {state.global_step}/{state.max_steps} | {so} | đã chạy {da / 60:.0f} phút, "
@@ -249,12 +243,15 @@ def buoc_train(ch: dict) -> None:
         output_dir=str(ckpt), num_train_epochs=ch["so_epoch"], max_steps=2 if ch["thu_nhanh"] else -1,
         per_device_train_batch_size=ch["batch"], per_device_eval_batch_size=ch["batch"],
         gradient_accumulation_steps=ch["tich_luy"], learning_rate=ch["toc_do_hoc"], lr_scheduler_type="cosine",
-        warmup_steps=10, logging_steps=10, eval_strategy="steps", eval_steps=50, save_strategy="steps",
-        save_steps=50, save_total_limit=2, fp16=gpu, report_to="none", remove_unused_columns=False, seed=42,
+        warmup_steps=10, logging_steps=10, group_by_length=ch["group_by_length"],
+        eval_strategy="no" if ch["thu_nhanh"] else "epoch", prediction_loss_only=True,
+        save_strategy="steps", save_steps=100, save_total_limit=2,
+        fp16=gpu, bf16=False, report_to="none", remove_unused_columns=False, seed=42,
         dataloader_num_workers=0, disable_tqdm=True,
     )
-    trainer = Trainer(model=model, args=args, train_dataset=ds_train, eval_dataset=ds_val, data_collator=gop_lo,
-                      callbacks=[TienDo()])
+    trainer = Trainer(model=model, args=args, train_dataset=ds_train, eval_dataset=ds_val,
+                      data_collator=partial(gop_lo, pad=tok.pad_token_id),
+                      compute_loss_func=loss_tro_ly, callbacks=[TienDo()])
     try:   # bỏ bộ in dict thô mặc định khi tắt tqdm — TienDo in gọn hơn
         from transformers.trainer_callback import PrinterCallback
         trainer.remove_callback(PrinterCallback)
@@ -266,17 +263,18 @@ def buoc_train(ch: dict) -> None:
         print("Thấy checkpoint của lần chạy trước trong phiên này → chạy tiếp từ đó.")
     try:
         kq = trainer.train(resume_from_checkpoint=True if co_ckpt else None)
-        loss_val = None if ch["thu_nhanh"] else trainer.evaluate()["eval_loss"]
+        loss_val = next((x["eval_loss"] for x in reversed(trainer.state.log_history) if "eval_loss" in x), None)
+        if not ch["thu_nhanh"] and loss_val is None:
+            loss_val = trainer.evaluate()["eval_loss"]
     except torch.cuda.OutOfMemoryError:
-        raise SystemExit("HẾT VRAM khi train. Ô 1: thêm SUA = {\"do_dai_toi_da\": 1024} rồi chạy lại từ ô 1 "
-                         "(mỗi bước là tiến trình mới nên không cần Restart).")
+        raise SystemExit("Hết VRAM. Đổi ô 5 sang batch=1, tich_luy=16, giữ 2048 token rồi chạy lại từ ô 5.")
 
     trainer.save_model(str(lora))
     tok.save_pretrained(str(lora))
     ghi_json(kq_file, {
-        "train_loss": kq.training_loss, "val_loss": loss_val, "fp16": gpu, "qlora": bool(ch["qlora"] and gpu),
+        "lich_su": trainer.state.log_history, "giay": kq.metrics.get("train_runtime"), "train_loss": kq.training_loss, "val_loss": loss_val, "fp16": gpu, "qlora": bool(ch["qlora"] and gpu),
         "gpu": torch.cuda.get_device_name(0) if gpu else None, "thu_vien": thu_vien(),
-        "du_lieu": {"train": len(ds_train), "val": len(ds_val), "bo_qua_dai": len(tat_ca) - len(ds)},
+        "du_lieu": {"train": len(ds_train), "val": len(ds_val), "bo_qua_dai": 0},
     })
     print("train loss", round(kq.training_loss, 4), "| val loss", loss_val, "| đã lưu LoRA vào", lora)
 
@@ -290,14 +288,12 @@ def buoc_gop_cham(ch: dict) -> None:
         print(f"Đã gộp và chấm trước đó — bỏ qua. Muốn làm lại: xóa {gop} và {kq_file}.")
         return
     if not (lora / "adapter_config.json").exists():
-        raise SystemExit("Chưa có LoRA — chạy bước train (ô 3) trước.")
+        raise SystemExit("Chưa có LoRA — chạy bước train trước.")
 
     import torch
     from peft import PeftModel
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    danh_gia = nap_danh_gia(ch)
-    tools = doc_cong_cu(ch)
     tok = AutoTokenizer.from_pretrained(str(lora))
     if not (gop / "config.json").exists():
         # Adapter train trên bản 4-bit vẫn gộp vào bản gốc FP32 (cách làm chuẩn của QLoRA); bộ chấm đo lại sau khi gộp
@@ -310,14 +306,31 @@ def buoc_gop_cham(ch: dict) -> None:
         del m, goc
         print("Bản gộp:", sorted(p.name for p in gop.iterdir()), flush=True)
 
+    cham_llm(ch, str(gop), bg, kq_file)
+
+
+def buoc_goc(ch):
+    tam = Path(ch["tam"])
+    cham_llm(ch,ch["mo_hinh_goc"],tam/"qwen-goc",tam/"ket-qua-goc.json")
+
+
+def cham_llm(ch, model, bg, kq_file):
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+    import torch
+    tools = doc_cong_cu()
+    import danh_gia
+    tok = AutoTokenizer.from_pretrained(model)
     gpu = torch.cuda.is_available()
-    m = AutoModelForCausalLM.from_pretrained(str(gop), dtype=torch.float16 if gpu else torch.float32)
+    if gpu:
+        torch.cuda.reset_peak_memory_stats()
+    m = AutoModelForCausalLM.from_pretrained(model, dtype=torch.float16 if gpu else torch.float32)
     m = m.to("cuda" if gpu else "cpu").eval()
     tok.padding_side = "left"
-    ds_dg = doc_jsonl(Path(ch["du_lieu"]) / "danh-gia.jsonl")
+    ds_dg = doc_jsonl(Path(ch["du_lieu"]) / "test.jsonl")
     if ch["thu_nhanh"]:
         ds_dg = ds_dg[:6]
     ket_qua, lo_n = [], ch["lo_cham"]
+    start = time.perf_counter()
     for i in range(0, len(ds_dg), lo_n):
         lo = ds_dg[i:i + lo_n]
         prompt = [tok.apply_chat_template(x["messages"], tools=tools, tokenize=False, add_generation_prompt=True)
@@ -335,20 +348,20 @@ def buoc_gop_cham(ch: dict) -> None:
     ty_le, dat = danh_gia.tong_hop(ket_qua)
     bg.mkdir(parents=True, exist_ok=True)
     (bg / "danh-gia-kaggle.md").write_text(
-        danh_gia.bao_cao_markdown(ket_qua, f"Đánh giá {ch['ten']} trên Kaggle (FP16, trước lượng tử hóa)"),
+        danh_gia.bao_cao_markdown(ket_qua, f"Đánh giá {bg.name} ({'FP16' if gpu else 'FP32'})"),
         encoding="utf-8")
     with open(bg / "tra-loi-kaggle.jsonl", "w", encoding="utf-8") as f:   # đủ mọi câu → chấm lại khi đổi bộ chấm
         for k in ket_qua:
             f.write(json.dumps({"loai": k["mau"]["loai"], "cau_hoi": danh_gia.cau_hoi(k["mau"]),
                                 "tra_loi": k["tra_loi"], "diem": k["diem"]}, ensure_ascii=False) + "\n")
-    ghi_json(kq_file, {"danh_gia": ty_le, "dat": dat, "so_cau": len(ds_dg)})
+    import psutil
+    ghi_json(kq_file, {"giay":time.perf_counter()-start, "rss_mb":psutil.Process().memory_info().rss/2**20,
+                       "gpu_mb":torch.cuda.max_memory_allocated()/2**20 if gpu else None,
+                       "danh_gia": ty_le, "dat": dat, "so_cau": len(ds_dg)})
 
     for k, v in ty_le.items():
         print(f"  {k:16s} {v:6.1%}")
-    print("ĐẠT" if dat else "CHƯA ĐẠT — xem danh-gia-kaggle.md trong thehos-mo-hinh.zip; vẫn tiếp tục tạo GGUF")
-    for k in ket_qua[:5]:
-        print("\n>>", danh_gia.cau_hoi(k["mau"]), "\n<<", k["tra_loi"])
-
+    print("ĐẠT" if dat else "CHƯA ĐẠT")
 
 # ---------------------------------------------------------------- bước 3: GGUF
 
@@ -360,7 +373,7 @@ def buoc_gguf(ch: dict) -> None:
         print(f"Đã có {co[0].name} — bỏ qua. Muốn làm lại: xóa {co[0]}.")
         return
     if not (gop / "config.json").exists():
-        raise SystemExit("Chưa có bản gộp — chạy bước gộp + chấm (ô 4) trước.")
+        raise SystemExit("Chưa có bản gộp — chạy bước gộp + chấm trước.")
     if not shutil.which("git"):
         raise SystemExit("Máy không có git — không tải được llama.cpp.")
 
@@ -386,10 +399,8 @@ def buoc_gguf(ch: dict) -> None:
         qbin = next(p for p in build.rglob("*") if p.is_file() and p.name in ("llama-quantize", "llama-quantize.exe"))
         chay([qbin, f16, gguf, ch["luong_tu"]])
     except (RuntimeError, OSError, StopIteration) as e:
-        print("Không lượng tử hóa được bằng llama-quantize:", e, "→ lùi sang q8_0 (lớn hơn ~60 %, vẫn chạy được)")
         gguf.unlink(missing_ok=True)
-        gguf = bg / f"{ch['ten']}-q8_0.gguf"
-        chay(chuyen + [gguf, "--outtype", "q8_0"])
+        raise RuntimeError("Không xuất được Q4_K_M, giữ checkpoint để thử lại") from e
     f16.unlink(missing_ok=True)
     print(gguf.name, f"{gguf.stat().st_size / 1e6:.0f} MB")
 
@@ -405,7 +416,7 @@ def buoc_dong_goi(ch: dict) -> None:
         if goi.exists():
             print(f"Đã đóng gói trước đó: {goi} — tải file này ở tab Output.")
             return
-        raise SystemExit("Chưa có file .gguf — chạy bước GGUF (ô 5) trước.")
+        raise SystemExit("Chưa có file .gguf — chạy bước GGUF trước.")
     gguf = gguf[0]
     kq_train = json.loads((tam / "ket-qua-train.json").read_text(encoding="utf-8"))
     kq_dg = json.loads((tam / "ket-qua-danh-gia.json").read_text(encoding="utf-8"))
@@ -424,7 +435,13 @@ def buoc_dong_goi(ch: dict) -> None:
     })
 
     # Đúng các file thư mục mo-hinh/ cần, nằm ở GỐC zip → giải nén thẳng vào mo-hinh/ (scripts/nap-mo-hinh.sh --zip)
-    can = [gguf.name, "thong-tin.json", "danh-gia-kaggle.md", "tra-loi-kaggle.jsonl"]
+    import hashlib
+    info = json.loads((bg/"thong-tin.json").read_text(encoding="utf8"))
+    with gguf.open("rb") as src:
+        info["sha256"] = hashlib.file_digest(src,"sha256").hexdigest()
+    info["nguon"] = json.loads((Path(ch["du_lieu"])/"nguon-du-lieu.json").read_text(encoding="utf8"))
+    ghi_json(bg/"thong-tin.json",info)
+    can = [gguf.name, "thong-tin.json"]
     dau_ra.mkdir(parents=True, exist_ok=True)
     tam_zip = goi.with_suffix(".zip.dang-ghi")
     with zipfile.ZipFile(tam_zip, "w") as z:
@@ -435,14 +452,9 @@ def buoc_dong_goi(ch: dict) -> None:
         co = {i.filename: i.file_size for i in z.infolist()}
     assert sorted(co) == sorted(can), co
     if not ch["thu_nhanh"] and co[gguf.name] < 500e6:
-        raise SystemExit(f"{gguf.name} chỉ {co[gguf.name] / 1e6:.0f} MB — không phải mô hình 1,5B (~1 GB), xem log ô 5")
+        raise SystemExit(f"{gguf.name} chỉ {co[gguf.name] / 1e6:.0f} MB — không phải mô hình 1,5B (~1 GB), xem log chuyển GGUF")
     tam_zip.replace(goi)
 
-    # Dọn: LoRA, bản gộp, checkpoint, llama.cpp (có file .gguf từ vựng mẫu dễ tải nhầm) — dự án không dùng
-    shutil.rmtree(tam, ignore_errors=True)
-    con_lai = sorted(p.name for p in dau_ra.iterdir() if p != goi and not p.name.startswith("."))
-    if con_lai:
-        print("CẢNH BÁO: Output còn", con_lai, f"— CHỈ tải {goi.name}")
     print(f"\nXONG. Tải {goi.name} ({goi.stat().st_size / 1e6:.0f} MB) ở tab Output. Bên trong:")
     for ten, kt in co.items():
         print(f"  {ten:32s} {kt / 1e6:8.1f} MB")
@@ -451,7 +463,7 @@ def buoc_dong_goi(ch: dict) -> None:
 
 # ---------------------------------------------------------------- điểm vào
 
-BUOC = {"train": buoc_train, "gop-cham": buoc_gop_cham, "gguf": buoc_gguf, "dong-goi": buoc_dong_goi}
+BUOC = {"goc": buoc_goc, "train": buoc_train, "gop-cham": buoc_gop_cham, "gguf": buoc_gguf, "dong-goi": buoc_dong_goi}
 
 
 def main() -> None:

@@ -1,4 +1,4 @@
-"""Câu hỏi y tế tiếng Việt công khai cho chatbot TheHos: tải → làm sạch → gắn nhãn như backend sẽ xử lý.
+"""Câu hỏi y tế tiếng Việt công khai cho chatbot TheHos: đọc nguồn trên Kaggle → làm sạch → gắn nhãn như backend sẽ xử lý.
 
 Nguồn: Hugging Face `hungnm/vietnamese-medical-qa` (9.335 cặp hỏi–đáp từ trang hỏi đáp bác sĩ; thẻ dataset ghi
 giấy phép Apache-2.0). CHỈ lấy câu hỏi: lời đáp gốc của bác sĩ có nêu bệnh và hướng điều trị, mà chatbot không được
@@ -7,21 +7,19 @@ Nhãn (cấp cứu / khoa) tính bằng luat_backend.py — đúng luật backen
 """
 from __future__ import annotations
 
-import json
+import csv
+import random
 import re
-import sys
-import time
 import unicodedata
-import urllib.error
-import urllib.request
 from collections import Counter
 from pathlib import Path
 
 import luat_backend as luat
 
 DATASET = "hungnm/vietnamese-medical-qa"
-URL_ROWS = "https://datasets-server.huggingface.co/rows?dataset={ds}&config=default&split=train&offset={o}&length=100"
-FILE_LUU = Path(__file__).resolve().parent / "du-lieu" / "ngoai" / "vietnamese-medical-qa.jsonl"
+KAGGLE_ID = "pb30025030/vimedical-disease"
+CSV = "ViMedical_Disease.csv"
+HF_FILE = "data/train-00000-of-00001.parquet"
 DO_DAI_TOI_THIEU, DO_DAI_TOI_DA = 20, 600   # API chatbot nhận tối đa 1000 ký tự
 
 CHAO_DAU = re.compile(r"^\s*((xin )?chào|thưa|kính gửi|dear)\s+(các )?(bác sĩ|bác sỹ|bs|bác|anh|chị|chuyên gia)\b[\s,.!:;-]*", re.I)
@@ -41,47 +39,43 @@ HOI_THUOC = re.compile(
     r")(?![^\W_])", re.I)
 
 
-# ---------------------------------------------------------------------------------------------------- tải về
-def tai_ve() -> None:
-    """Tải câu hỏi (bỏ câu trả lời) qua API công khai của Hugging Face, lưu ra FILE_LUU. Không cần thư viện ngoài."""
-    FILE_LUU.parent.mkdir(parents=True, exist_ok=True)
-    cau_hoi, offset, tong = [], 0, None
-    while tong is None or offset < tong:
-        url = URL_ROWS.format(ds=DATASET.replace("/", "%2F"), o=offset)
-        for lan in range(6):
-            try:
-                req = urllib.request.Request(url, headers={"User-Agent": "thehos-chuan-bi-du-lieu"})
-                with urllib.request.urlopen(req, timeout=60) as r:
-                    d = json.loads(r.read().decode("utf-8"))
-                break
-            except (urllib.error.URLError, TimeoutError) as e:
-                if lan == 5:
-                    sys.exit(f"Không tải được {DATASET} (offset {offset}): {e}")
-                # 429 = gọi quá nhanh: chờ theo Retry-After (nếu có), không thì 30 s, 60 s, ...
-                cho = 30 * (lan + 1) if getattr(e, "code", None) == 429 else 3 * (lan + 1)
-                if getattr(e, "headers", None) and e.headers.get("Retry-After", "").isdigit():
-                    cho = int(e.headers["Retry-After"]) + 1
-                print(f"\n  lỗi {e} — chờ {cho} s rồi thử lại", flush=True)
-                time.sleep(cho)
-        time.sleep(1)   # tránh bị giới hạn tần suất (429)
-        tong = d["num_rows_total"]
-        cau_hoi += [hang["row"]["question"] for hang in d["rows"] if hang["row"].get("question")]
-        offset += 100
-        print(f"\rTải {DATASET}: {min(offset, tong)}/{tong}", end="", flush=True)
-    with open(FILE_LUU, "w", encoding="utf-8", newline="\n") as f:
-        for c in cau_hoi:
-            f.write(json.dumps({"question": c}, ensure_ascii=False) + "\n")
-    print(f"\nĐã lưu {len(cau_hoi)} câu hỏi vào {FILE_LUU}")
+def nguon_tren_kaggle(root: Path, hf_file: str = "") -> tuple[Path, Path]:
+    """Đọc Input chỉ đọc. Chỉ kết nối Hugging Face bên trong phiên Kaggle."""
+    csv_files = list(root.rglob(CSV))
+    if len(csv_files) != 1:
+        raise ValueError(f"Add Input đúng một bản {KAGGLE_ID} có {CSV}. Tìm thấy {len(csv_files)}.")
+    if hf_file:
+        parquet = Path(hf_file)
+        if not parquet.is_file():
+            raise FileNotFoundError(f"Không thấy Parquet đã chọn: {parquet}")
+    else:
+        if not Path("/kaggle/input").is_dir():
+            raise RuntimeError("Chỉ tự lấy dữ liệu Hugging Face trong phiên Kaggle.")
+        from huggingface_hub import hf_hub_download
+        parquet = Path(hf_hub_download(repo_id=DATASET, repo_type="dataset", filename=HF_FILE))
+    return csv_files[0], parquet
 
 
-def doc_cau_hoi() -> list[str]:
-    if not FILE_LUU.exists():
-        return []
-    with open(FILE_LUU, encoding="utf-8") as f:
-        return [json.loads(d)["question"] for d in f if d.strip()]
+def doc_huggingface(path: Path) -> list[str]:
+    import pyarrow.parquet as pq
+    column = pq.read_table(path, columns=["question"])["question"]
+    return [q for q in column.to_pylist() if q]
 
 
-# ---------------------------------------------------------------------------------------------------- làm sạch, gắn nhãn
+def doc_vimedical(path: Path):
+    with path.open(encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        if not {"Question","Disease"} <= set(reader.fieldnames or ()):
+            raise ValueError("ViMedical phải có hai cột Question và Disease")
+        rows = list(reader)
+    random.Random(42).shuffle(rows)
+    for row in rows:
+        q, _ = lam_sach(row["Question"])
+        if q:
+            q = re.sub(r"(?i)(?:vậy )?(?:tôi|mình|em) có thể đang bị bệnh gì[? ]*$", "", q)
+            yield row["Disease"], q.strip(" .?!")
+
+
 def lam_sach(cau: str) -> tuple[str | None, str]:
     """Trả (câu đã sạch, lý do). Câu None = bỏ."""
     c = unicodedata.normalize("NFC", cau)
@@ -114,10 +108,9 @@ def phan_loai(cau: str, ten_khoa: list[str], khoa_mac_dinh: str) -> tuple[str, s
     return ("thuoc" if HOI_THUOC.search(cau) else "trieu_chung"), khoa
 
 
-def gan_nhan(ten_khoa: list[str], khoa_mac_dinh: str) -> tuple[dict[tuple[str, str | None], list[str]], dict[str, int], int]:
+def gan_nhan(cau_goc: list[str], ten_khoa: list[str], khoa_mac_dinh: str) -> tuple[dict[tuple[str, str | None], list[str]], dict[str, int], int]:
     """Làm sạch, bỏ trùng, gắn nhãn mọi câu đã tải.
     Trả (câu theo nhóm (loai, khoa), số câu theo lý do giữ/bỏ, số câu gốc)."""
-    cau_goc = doc_cau_hoi()
     nhom: dict[tuple[str, str | None], list[str]] = {}
     ly_do: Counter[str] = Counter()
     da_co: set[str] = set()

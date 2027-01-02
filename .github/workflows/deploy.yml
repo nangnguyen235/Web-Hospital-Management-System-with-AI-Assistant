@@ -106,7 +106,7 @@ jobs:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          source: "compose.yaml,nginx/conf.d,scripts/backup-mysql.sh,scripts/nap-mo-hinh.sh,ai/kien-thuc"
+          source: "compose.yaml,nginx/conf.d,scripts/backup-mysql.sh,scripts/nap-mo-hinh.sh,scripts/kiem_tra_mo_hinh.py,ai/kien-thuc,backend/modules/tro-ly-ai/src/main/resources/tro-ly-ai/agent-he-thong.txt,backend/modules/tro-ly-ai/src/main/resources/tro-ly-ai/cong-cu.json"
           target: /opt/his
       - name: Kéo image mới và khởi động lại
         uses: appleboy/ssh-action@v1.2.5

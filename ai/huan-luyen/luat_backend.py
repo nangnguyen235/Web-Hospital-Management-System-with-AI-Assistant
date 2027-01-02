@@ -29,6 +29,10 @@ _TRO_LY_AI = Path(__file__).resolve().parents[2] / "backend" / "modules" / "tro-
 FILE_LUAT = _TRO_LY_AI / "main" / "resources" / "tro-ly-ai" / "luat.json"
 FILE_KHOA_MAU = _TRO_LY_AI / "test" / "resources" / "luat-mau" / "khoa-mau.json"
 
+if Path(__file__).with_name("luat.json").exists():
+    FILE_LUAT = Path(__file__).with_name("luat.json")
+    FILE_KHOA_MAU = Path(__file__).with_name("khoa-mau.json")
+
 _LUAT = json.loads(FILE_LUAT.read_text(encoding="utf-8"))
 CAP_CUU_CO_DAU: list[str] = _LUAT["cap_cuu_co_dau"]
 CAP_CUU_KHONG_DAU: list[str] = _LUAT["cap_cuu_khong_dau"]

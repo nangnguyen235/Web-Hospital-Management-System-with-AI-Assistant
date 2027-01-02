@@ -33,23 +33,11 @@ giai_nen() {   # Python có sẵn ở máy dev và EC2 Ubuntu; GNU tar không đ
     if "$c" -c 'import zipfile' >/dev/null 2>&1; then py="$c"; break; fi
   done
   [ -n "$py" ] || { echo "Cần Python 3 để giải nén $1"; exit 1; }
-  "$py" - "$1" "$THU_MUC" <<'PY'
-import sys, zipfile
-sys.stdout.reconfigure(encoding="utf-8"); sys.stderr.reconfigure(encoding="utf-8")   # console Windows mặc định cp1252
-goi, dich = sys.argv[1], sys.argv[2]
-with zipfile.ZipFile(goi) as z:
-    ten = z.namelist()
-    if not any(t.endswith(".gguf") for t in ten):
-        sys.exit(f"{goi} không có tệp .gguf — không phải file Output của notebook Kaggle")
-    la = [t for t in ten if "/" in t or "\\" in t or t.startswith(".")]
-    if la:
-        sys.exit(f"{goi} có đường dẫn lạ {la} — dừng, không giải nén")
-    if z.testzip() is not None:
-        sys.exit(f"{goi} bị hỏng — tải lại từ tab Output của Kaggle")
-    z.extractall(dich)
-    for t in ten:
-        print(f"  {t:36s} {z.getinfo(t).file_size / 1e6:8.1f} MB")
-PY
+  [ "$TEP_GGUF" = "thehos-agent-q4_k_m.gguf" ] || { echo "HIS_AI_TEP_MO_HINH không khớp tệp TheHos"; exit 2; }
+  for t in model_quantized.onnx tokenizer.json; do
+    [ -s "$THU_MUC/e5-small/$t" ] || { echo "Thiếu e5-small/$t. Chuẩn bị E5 trước."; exit 1; }
+  done
+  "$py" "$(dirname "$0")/kiem_tra_mo_hinh.py" "$1" --nap "$THU_MUC"
 }
 
 tai() {   # tai <url> <đích> — tải vào tệp tạm rồi đổi tên, đứt giữa chừng không để lại tệp hỏng

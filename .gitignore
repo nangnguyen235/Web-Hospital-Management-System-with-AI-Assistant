@@ -42,3 +42,8 @@ frontend/.vite/
 
 # Báo cáo .tex — không đưa lên repo công khai (người dùng chốt 2026-11-05)
 bao-cao/
+
+ai/input/thehos-input.zip
+ai/input/thehos-input.zip.tmp
+ai/output/
+ai/.venv*/

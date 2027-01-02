@@ -1,0 +1,22 @@
+[
+  {
+    "id": "thehos",
+    "tac_gia": "Nhóm 6",
+    "phien_ban": "v2"
+  },
+  {
+    "id": "huggingface",
+    "url": "https://huggingface.co/datasets/hungnm/vietnamese-medical-qa",
+    "tac_gia": "hungnm",
+    "giay_phep": "Apache-2.0 theo thẻ dataset",
+    "sha256": "e75cfb2522a654739befd79c9989c49c1c6cf80f808c439baa5634ed3348ccd0"
+  },
+  {
+    "id": "kaggle",
+    "url": "https://www.kaggle.com/datasets/pb30025030/vimedical-disease",
+    "tac_gia": "Phuc Nguyen, Dao Thong",
+    "giay_phep": "CC BY-NC-SA 4.0 https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "thay_doi": "Lọc, sửa câu kết, chuyển sang nhãn nghiệp vụ. Nghiên cứu phi thương mại.",
+    "sha256": "059cb09564c72fe37ea6a5a833532a7b024b7f0052fb5f2fcf1f0b1c607f011f"
+  }
+]

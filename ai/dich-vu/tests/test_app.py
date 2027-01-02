@@ -63,3 +63,17 @@ def test_chat_qua_han_tra_504(khach):
     assert r.status_code == 504
     assert khach.post("/v1/chat/completions", json={"messages": [{"role": "user", "content": "a"}],
                                                     "thoi_gian_toi_da_s": 0}).status_code == 422
+
+
+def test_lam_nong_chi_dung_he_thong_va_cong_cu(mau_qwen, tmp_path):
+    bo = BoSinhGia("Bỏ qua")
+    chat = MoHinhChat(bo, mau_qwen)
+    ung_dung.lam_nong(chat, tmp_path)
+    assert bo.prompt_cuoi is None
+    (tmp_path / "agent-he-thong.txt").write_text("Quy tắc chung", encoding="utf-8")
+    (tmp_path / "cong-cu.json").write_text('[{"type":"function","function":{"name":"tim_lich_kham"}}]')
+    ung_dung.lam_nong(chat, tmp_path)
+    assert "Quy tắc chung" in bo.prompt_cuoi
+    assert "tim_lich_kham" in bo.prompt_cuoi
+    assert "<|im_start|>user" not in bo.prompt_cuoi
+    assert bo.het_han_cuoi is not None

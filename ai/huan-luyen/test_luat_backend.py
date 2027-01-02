@@ -19,6 +19,28 @@ FILE_CAU = luat.FILE_KHOA_MAU.parent / "cau.jsonl"
 
 
 class LuatGiongBackend(unittest.TestCase):
+    def test_ghep_dung_du_doan_kaggle(self):
+        ds = [{"loai": "khac", "messages": [{"role": "user", "content": "Xin chào"}]}]
+        cu = [{"index": 0, "model": "TF-IDF", "pred": "khong_goi_cong_cu"}]
+        for ten in ("TheHos", "Qwen"):
+            cu.append({"index": 0, "model": ten, "loai": "khac", "cau_hoi": "Xin chào", "tra_loi": ten})
+        self.assertEqual(danh_gia.ghep_du_doan(ds, cu, "TheHos"), [(ds[0], "TheHos")])
+        with self.assertRaises(ValueError):
+            danh_gia.ghep_du_doan(ds, cu)
+        cu[-1]["index"] = 1
+        with self.assertRaises(ValueError):
+            danh_gia.ghep_du_doan(ds, cu, "Qwen")
+
+    def test_dau_ra_hong_khong_duoc_tinh_la_khong_goi(self):
+        mau = {"loai": "khac", "mong_doi": {"cong_cu": None},
+               "messages": [{"role": "user", "content": "Xin chào"}]}
+        for loi in ("[]", "null", '{"name": []}', '{"name": "abc", "arguments": []}', '{'):
+            tl = "<tool_call>" + loi + "</tool_call>"
+            self.assertFalse(danh_gia.cham_diem(mau, tl)["dung_cong_cu"])
+            self.assertFalse(danh_gia.cham_diem(mau, danh_gia.qua_backend(mau, tl))["json_hop_le"])
+        self.assertFalse(danh_gia.cham_diem(mau, "<tool_call>{")["json_hop_le"])
+        self.assertTrue(danh_gia.cham_diem(mau, "Xin chào bạn")["dung_cong_cu"])
+
     def test_bo_cau_mau_dung_chung(self) -> None:
         ds = [json.loads(d) for d in FILE_CAU.read_text(encoding="utf-8").splitlines() if d.strip()]
         self.assertGreater(len(ds), 0)
