@@ -8,3 +8,10 @@ peft==0.18.1
 accelerate==1.12.0
 bitsandbytes==0.49.1
 sentencepiece
+
+scikit-learn
+matplotlib
+openpyxl
+psutil
+pyarrow
+huggingface-hub

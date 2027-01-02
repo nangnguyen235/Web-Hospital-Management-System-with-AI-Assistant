@@ -109,9 +109,12 @@ services:
       HIS_AI_MO_HINH: /mo-hinh/${HIS_AI_TEP_MO_HINH:-thehos-agent-q4_k_m.gguf}
       HIS_AI_EMBEDDING: /mo-hinh/e5-small
       HIS_AI_KIEN_THUC: /kien-thuc
+      HIS_AI_GIAY_CHO_KHOA: ${HIS_AI_GIAY_CHO_KHOA:-10}
+      HIS_AI_PROMPT: ${HIS_AI_PROMPT-/tro-ly-ai}
       HIS_AI_N_CTX: ${HIS_AI_N_CTX:-4096}
       HIS_AI_LUONG: ${HIS_AI_LUONG:-2}       # EC2 t3.medium 2 vCPU
     volumes:
+      - ./backend/modules/tro-ly-ai/src/main/resources/tro-ly-ai:/tro-ly-ai:ro
       - ./mo-hinh:/mo-hinh:ro                # GGUF + e5-small (scripts/nap-mo-hinh.sh)
       - ./ai/kien-thuc:/kien-thuc:ro         # tài liệu RAG — sửa tài liệu chỉ cần restart, không build lại image
     read_only: true

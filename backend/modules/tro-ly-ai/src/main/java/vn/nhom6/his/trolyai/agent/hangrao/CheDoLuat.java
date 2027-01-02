@@ -105,6 +105,9 @@ public class CheDoLuat {
                 }
             }
         }
+        if (HuongDanTheHos.tim(nc.cauHoi()).isPresent()) {
+            return traLoiTrucTiep("tra_cuu_kien_thuc", Map.of("cau_hoi", nc.cauHoi()), nc);
+        }
         var xem = XEM_THONG_TIN.matcher(cau);
         if (xem.matches()) {
             String muc = switch (xem.group(1)) {

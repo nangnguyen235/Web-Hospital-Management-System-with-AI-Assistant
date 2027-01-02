@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import vn.nhom6.his.shared.kernel.util.VanBan;
 import vn.nhom6.his.trolyai.agent.dto.TroLyDto;
+import vn.nhom6.his.trolyai.agent.hangrao.HuongDanTheHos;
 import vn.nhom6.his.trolyai.rag.services.KienThucClient;
 import vn.nhom6.his.trolyai.rag.services.KienThucClient.DoanKienThuc;
 
@@ -31,9 +32,24 @@ class TraCuuKienThucCongCu implements CongCu {
             return new KetQuaCongCu("Không có tài liệu phù hợp. Nói chưa có thông tin, mời bệnh nhân hỏi quầy tiếp đón hoặc đi khám.",
                     List.of(), null, true);
         }
+        // Luôn xét câu gốc, tránh dùng câu do LLM viết lại để bỏ qua bước lọc tư vấn.
+        var huongDan = HuongDanTheHos.tim(nc.cauHoi());
+        if (huongDan.isPresent()) {
+            for (DoanKienThuc d : doan) {
+                var trich = huongDan.get().trich(d);
+                if (trich.isPresent()) {
+                    String nd = trich.get();
+                    return KetQuaCongCu.ketThuc(nd, theNguon(List.of(d)), nd);
+                }
+            }
+        }
         String noiDung = doan.stream().map(d -> "[" + d.tieuDe() + "] " + d.noiDung()).collect(Collectors.joining("\n\n"));
+        return new KetQuaCongCu(noiDung, List.of(theNguon(doan)), null, true);
+    }
+
+    private static TroLyDto.The theNguon(List<DoanKienThuc> doan) {
         List<Map<String, String>> nguon = doan.stream().map(d -> Map.of("taiLieu", d.taiLieu(), "tieuDe", d.tieuDe()))
                 .distinct().toList();
-        return new KetQuaCongCu(noiDung, List.of(new TroLyDto.The("NGUON", Map.of("nguon", nguon))), null, true);
+        return new TroLyDto.The("NGUON", Map.of("nguon", nguon));
     }
 }

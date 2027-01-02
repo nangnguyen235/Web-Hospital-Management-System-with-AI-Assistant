@@ -6,6 +6,7 @@ Không giữ trạng thái hội thoại — backend (module trolyai) gửi đ�
 from __future__ import annotations
 
 import json
+import os
 import re
 import threading
 import time
@@ -19,7 +20,8 @@ from jinja2.sandbox import ImmutableSandboxedEnvironment
 
 DUNG = ["<|im_end|>", "<|endoftext|>"]
 _MAU_GOI_CONG_CU = re.compile(r"<tool_call>\s*(.*?)\s*</tool_call>", re.DOTALL)
-_GIAY_CHO_KHOA = 2.0
+# Cho phép đợi hai lượt ngắn khi có 3 yêu cầu. Vẫn tôn trọng hạn chung từ Java.
+_GIAY_CHO_KHOA = float(os.getenv("HIS_AI_GIAY_CHO_KHOA", "10"))
 _NGAN_SACH_PROMPT = 1700
 
 

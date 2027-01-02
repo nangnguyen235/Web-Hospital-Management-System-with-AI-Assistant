@@ -27,6 +27,7 @@ import vn.nhom6.his.contracts.lichkham.LichKhamContracts.LichConCho;
 import vn.nhom6.his.contracts.lichkham.LichKhamContracts.LichInfo;
 import vn.nhom6.his.contracts.nguoidung.NguoiDungContracts;
 import vn.nhom6.his.contracts.nguoidung.NguoiDungContracts.HoSoInfo;
+import vn.nhom6.his.trolyai.agent.hangrao.CheDoLuat;
 import vn.nhom6.his.trolyai.agent.hangrao.LuatTroLyTest;
 import vn.nhom6.his.trolyai.agent.services.GoiYKhoaService;
 import vn.nhom6.his.trolyai.agent.services.NguCanhPhien;
@@ -59,6 +60,52 @@ class CongCuTest {
 
     private static HoSoInfo hoSo(long id) {
         return new HoSoInfo(id, 7L, null, "Nguyễn Văn A", LocalDate.of(1990, 1, 1), "NAM", null, null, null, false);
+    }
+
+    private NguCanhCongCu hoi(String cau) {
+        return new NguCanhCongCu(7, List.of(PhamVi.CONG_KHAI), HOM_NAY, LuatTroLyTest.KHOA, cau, null,
+                NguCanhPhien.TRONG, Instant.now().plusSeconds(45));
+    }
+
+    @Test
+    void huongDanTrichDungMotDoanKemNguonVaNhatKy() {
+        var luat = new CheDoLuat(bo, goiYKhoa);
+        String cau = "Cách đặt lịch khám?";
+        when(kienThuc.tim(eq(cau), eq(List.of(PhamVi.CONG_KHAI)), eq(3), any())).thenReturn(List.of(
+                new KienThucClient.DoanKienThuc("khac", "Đặt lịch khám", "Quy trình đặt khám sai", "CONG_KHAI"),
+                new KienThucClient.DoanKienThuc("huong-dan-thehos", "Đặt lịch khám",
+                        "Quy trình đặt khám đúng.\n\nThông tin khác.", "CONG_KHAI")));
+        var kq = luat.traLoiTrucTiep(hoi(cau)).orElseThrow();
+        assertThat(kq.noiDung()).isEqualTo("Quy trình đặt khám đúng.");
+        assertThat(kq.the()).singleElement().satisfies(t -> assertThat(t.duLieu().get("nguon"))
+                .isEqualTo(List.of(Map.of("taiLieu", "huong-dan-thehos", "tieuDe", "Đặt lịch khám"))));
+        assertThat(kq.nhatKy()).hasSize(1);
+        assertThat(kq.doMoHinhViet()).isFalse();
+    }
+
+    @Test
+    void phiVaGiuChoDungTheoTaiLieuThayViTuSinh() {
+        var luat = new CheDoLuat(bo, goiYKhoa);
+        when(kienThuc.tim(any(), any(), anyInt(), any())).thenReturn(List.of(
+                new KienThucClient.DoanKienThuc("huong-dan-thehos", "Thanh toán và phí",
+                        "Tiền mỗi lượt theo bảng phí.\n\nPhiếu chưa thanh toán được giữ theo quy định.", "CONG_KHAI")));
+        assertThat(luat.traLoiTrucTiep(hoi("Đặt lịch khám có mất phí không?")).orElseThrow().noiDung())
+                .isEqualTo("Tiền mỗi lượt theo bảng phí.");
+        assertThat(luat.traLoiTrucTiep(hoi("Chưa thanh toán thì lịch có bị mất không?")).orElseThrow().noiDung())
+                .isEqualTo("Phiếu chưa thanh toán được giữ theo quy định.");
+        assertThat(luat.traLoiTrucTiep(hoi("Hủy lịch và hoàn tiền giúp tôi"))).isEmpty();
+        assertThat(luat.traLoiTrucTiep(hoi("Xem lại đơn thuốc của bác sĩ và tư vấn liều dùng"))).isEmpty();
+    }
+
+    @Test
+    void khongTrichNeuSaiPhamViThieuDoanHoacCauGhep() {
+        var luat = new CheDoLuat(bo, goiYKhoa);
+        assertThat(luat.traLoiTrucTiep(hoi("Cách đặt lịch khám và tôi cần uống thuốc gì?"))).isEmpty();
+        verifyNoInteractions(kienThuc);
+        when(kienThuc.tim(any(), any(), anyInt(), any())).thenReturn(List.of(
+                new KienThucClient.DoanKienThuc("huong-dan-thehos", "Đặt lịch khám", "Quy trình đặt khám", "NOI_BO"),
+                new KienThucClient.DoanKienThuc("huong-dan-thehos", "Đặt lịch khám", "Khác", "CONG_KHAI")));
+        assertThat(luat.traLoiTrucTiep(hoi("Cach dat lich kham?"))).isEmpty();
     }
 
     @Test

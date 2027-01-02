@@ -7,6 +7,7 @@ Chỉ suy luận, không giữ trạng thái, không có quyền vào CSDL hay I
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
 import time
@@ -27,6 +28,7 @@ CAU_HINH = {
     "mo_hinh": os.getenv("HIS_AI_MO_HINH", "/mo-hinh/thehos-agent.gguf"),
     "embedding": os.getenv("HIS_AI_EMBEDDING", "/mo-hinh/e5-small"),
     "kien_thuc": os.getenv("HIS_AI_KIEN_THUC", "/kien-thuc"),
+    "prompt": os.getenv("HIS_AI_PROMPT", "/tro-ly-ai"),
     "n_ctx": int(os.getenv("HIS_AI_N_CTX", "4096")),
     "luong": int(os.getenv("HIS_AI_LUONG", "2")),
 }
@@ -57,6 +59,21 @@ class YeuCauTimKiem(BaseModel):
     k: int = Field(default=3, ge=1, le=10)
 
 
+def lam_nong(chat: MoHinhChat, thu_muc: Path) -> None:
+    """Nạp tiền tố cố định vào KV cache trước khi nhận tin đầu. Không gửi dữ liệu bệnh nhân."""
+    mau, tools = thu_muc / "agent-he-thong.txt", thu_muc / "cong-cu.json"
+    if not (mau.is_file() and tools.is_file()):
+        log.warning("Thiếu tài nguyên prompt, bỏ qua làm nóng")
+        return
+    try:
+        he_thong = mau.read_text(encoding="utf-8").strip()
+        cong_cu = json.loads(tools.read_text(encoding="utf-8"))
+        kq = chat.chat([{"role": "system", "content": he_thong}], cong_cu, 1, 0.0, time.monotonic() + 90)
+        log.info("Đã làm nóng %d token trong %.1f s", kq.token_prompt, kq.giay_suy_luan)
+    except (OSError, ValueError, HetGio, RuntimeError) as loi:
+        log.warning("Bỏ qua làm nóng (%s)", type(loi).__name__)
+
+
 def khoi_tao(trang_thai: dict, cau_hinh: dict) -> None:
     t0 = time.perf_counter()
     bo_sinh = BoSinhLlama(cau_hinh["mo_hinh"], cau_hinh["n_ctx"], cau_hinh["luong"])
@@ -64,6 +81,8 @@ def khoi_tao(trang_thai: dict, cau_hinh: dict) -> None:
     trang_thai["ten"] = Path(cau_hinh["mo_hinh"]).stem
     doan = doc_thu_muc(Path(cau_hinh["kien_thuc"]))
     trang_thai["kho"] = KhoKienThuc(doan, NhungE5(cau_hinh["embedding"], cau_hinh["luong"]))
+    if cau_hinh.get("prompt"):
+        lam_nong(trang_thai["chat"], Path(cau_hinh["prompt"]))
     log.info("Sẵn sàng sau %.1f s: mô hình %s, đoạn %s", time.perf_counter() - t0, trang_thai["ten"],
              trang_thai["kho"].so_doan)
 
